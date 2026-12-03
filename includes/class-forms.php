@@ -270,7 +270,8 @@ class Forms {
 			'submitted_at' => current_time( 'mysql' ),
 			'fields'       => $flat,
 		];
-		$resp = wp_remote_post( $url, [
+		// wp_safe_remote_post rejects private/loopback hosts and unsafe ports (SSRF).
+		$resp = wp_safe_remote_post( $url, [
 			'timeout'     => 5,
 			'blocking'    => true,
 			'headers'     => [ 'Content-Type' => 'application/json' ],
@@ -278,7 +279,14 @@ class Forms {
 			'user-agent'  => 'OpenBuilder/' . ( defined( 'OPENB_VERSION' ) ? OPENB_VERSION : '1.0' ),
 		] );
 		if ( is_wp_error( $resp ) ) {
-			error_log( '[Open Builder] Webhook failed: ' . $resp->get_error_message() );
+			/**
+			 * Fires when a form webhook delivery fails. Lets site owners log it.
+			 *
+			 * @param \WP_Error $resp    The error.
+			 * @param string    $form_id Form ID.
+			 * @param int       $post_id Post containing the form.
+			 */
+			do_action( 'openb_form_webhook_failed', $resp, $form_id, $post_id );
 		}
 	}
 

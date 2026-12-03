@@ -101,15 +101,22 @@ class Editor {
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=utf-8' );
 
-		$css_url = OPENB_URL . 'editor/css/editor.css?v=' . OPENB_VERSION;
-		$js_url  = OPENB_URL . 'editor/js/editor.js?v=' . OPENB_VERSION;
-		$title   = esc_html( get_the_title( $post_id ) );
+		$title = get_the_title( $post_id );
 
-		// CodeMirror (self-hosted, MIT): powers the Custom HTML control's code
-		// editor (highlighting, tab-indent, search). Only loaded in the builder
-		// admin app, never on the front end.
-		$cm = OPENB_URL . 'assets/vendor/codemirror/';
-		$cm_v = OPENB_VERSION;
+		// Code editor for the Custom HTML control: use the CodeMirror build that
+		// WordPress core ships (wp_enqueue_code_editor) instead of a vendored copy.
+		// Returns false when the user disabled syntax highlighting; the editor JS
+		// then falls back to a plain textarea.
+		$code_settings = wp_enqueue_code_editor( [ 'type' => 'text/html' ] );
+
+		wp_enqueue_style( 'openb-editor', OPENB_URL . 'editor/css/editor.css', [], OPENB_VERSION );
+		wp_enqueue_script( 'openb-editor', OPENB_URL . 'editor/js/editor.js', [ 'jquery' ], OPENB_VERSION, true );
+		wp_add_inline_script(
+			'openb-editor',
+			'window.OPENB_BOOT = ' . wp_json_encode( $boot ) . ';'
+				. 'window.OPENB_CODE_EDITOR = ' . wp_json_encode( $code_settings ) . ';',
+			'before'
+		);
 		?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -117,18 +124,19 @@ class Editor {
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex,nofollow">
-	<title><?php printf( esc_html__( 'Open Builder — %s', 'open-builder' ), $title ); ?></title>
-	<link rel="stylesheet" href="<?php echo esc_url( $cm . 'codemirror.css?v=' . $cm_v ); ?>">
-	<link rel="stylesheet" href="<?php echo esc_url( $cm . 'addon/dialog/dialog.css?v=' . $cm_v ); ?>">
-	<link rel="stylesheet" href="<?php echo esc_url( $css_url ); ?>">
+	<title>
+	<?php
+	/* translators: %s: title of the page being edited. */
+	printf( esc_html__( 'Open Builder — %s', 'open-builder' ), esc_html( $title ) );
+	?>
+	</title>
 	<?php wp_print_styles(); ?>
-	<script>window.OPENB_BOOT = <?php echo wp_json_encode( $boot ); ?>;</script>
 </head>
 <body class="openb-editor-body">
 	<div id="openb-app"></div>
 	<?php
-	// Print the enqueued WP scripts (jQuery, media views) and media templates,
-	// then our editor bundle so wp.media is ready when it runs.
+	// Print the enqueued scripts (jQuery, media views, core CodeMirror, our
+	// editor bundle with its inline boot data) and the media templates.
 	wp_print_scripts();
 	if ( function_exists( 'wp_print_media_templates' ) ) {
 		wp_print_media_templates();
@@ -136,24 +144,7 @@ class Editor {
 	if ( function_exists( 'wp_print_footer_scripts' ) ) {
 		wp_print_footer_scripts();
 	}
-	foreach ( [
-		'codemirror.js',
-		'mode/xml/xml.js',
-		'mode/javascript/javascript.js',
-		'mode/css/css.js',
-		'mode/htmlmixed/htmlmixed.js',
-		'addon/edit/matchbrackets.js',
-		'addon/edit/closebrackets.js',
-		'addon/edit/closetag.js',
-		'addon/fold/xml-fold.js',
-		'addon/search/searchcursor.js',
-		'addon/search/search.js',
-		'addon/dialog/dialog.js',
-	] as $cm_file ) {
-		printf( '<script src="%s"></script>' . "\n", esc_url( $cm . $cm_file . '?v=' . $cm_v ) );
-	}
 	?>
-	<script src="<?php echo esc_url( $js_url ); ?>"></script>
 </body>
 </html>
 		<?php

@@ -1333,7 +1333,9 @@
 		var wrap = el('div', { class: 'openb-code' });
 
 		// Graceful fallback if CodeMirror failed to load (e.g. blocked asset).
-		if (!window.CodeMirror) {
+		// WordPress core exposes its CodeMirror build as wp.CodeMirror.
+		var CM = (window.wp && window.wp.CodeMirror) || window.CodeMirror;
+		if (!CM || window.OPENB_CODE_EDITOR === false) {
 			var ta = el('textarea', { class: 'openb-input openb-input--mono', rows: 8 });
 			ta.value = value || '';
 			ta.addEventListener('input', function () { onChange(ta.value); });
@@ -1348,7 +1350,7 @@
 		wrap.appendChild(host);
 		wrap.appendChild(status);
 
-		var cm = window.CodeMirror(host, {
+		var cm = CM(host, {
 			value: value || '',
 			mode: 'htmlmixed',
 			lineNumbers: true,
@@ -1405,7 +1407,7 @@
 			onChange(cm.getValue());
 			runCheck();
 		}));
-		tools.appendChild(tbtn('🔍 Search', 'Find in this code (Cmd/Ctrl+F)', function () {
+		if (CM.commands && CM.commands.findPersistent) tools.appendChild(tbtn('🔍 Search', 'Find in this code (Cmd/Ctrl+F)', function () {
 			// Just open the dialog — CodeMirror focuses its own search input.
 			// Calling cm.focus() here would steal focus straight back to the
 			// document, so typed search text lands in the code instead of the box.
