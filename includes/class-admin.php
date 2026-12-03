@@ -332,10 +332,10 @@ class Admin {
 		// Tools.
 		echo '<h2>' . esc_html__( 'Tools', 'wp-start-builder' ) . '</h2>';
 		echo '<p>' . esc_html__( 'CSS is cached to files in your uploads folder for performance. Regenerate them after updating the plugin or theme.', 'wp-start-builder' ) . '</p>';
+		printf( '<form method="post" action="%s">', esc_url( admin_url( 'admin-post.php' ) ) );
+		wp_nonce_field( 'wpstart_builder_flush_css' );
 		printf(
-			'<form method="post" action="%s">%s<input type="hidden" name="action" value="wpstart_builder_flush_css"><button type="submit" class="button">%s</button></form>',
-			esc_url( admin_url( 'admin-post.php' ) ),
-			wp_nonce_field( 'wpstart_builder_flush_css', '_wpnonce', true, false ),
+			'<input type="hidden" name="action" value="wpstart_builder_flush_css"><button type="submit" class="button">%s</button></form>',
 			esc_html__( 'Regenerate CSS Cache', 'wp-start-builder' )
 		);
 
@@ -366,7 +366,7 @@ class Admin {
 				'<tr><td>%s</td><td>%s</td><td>%s</td></tr>',
 				esc_html( $row['created_at'] ),
 				esc_html( get_the_title( (int) $row['post_id'] ) ?: '#' . (int) $row['post_id'] ),
-				implode( '<br>', $pairs )
+				wp_kses( implode( '<br>', $pairs ), [ 'br' => [] ] )
 			);
 		}
 		echo '</tbody></table></div>';

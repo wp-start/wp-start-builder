@@ -161,9 +161,23 @@ class Rest {
 			}
 		}
 
+		// Conflict detection: the page was edited outside the builder since our
+		// last sync. Never silently overwrite those edits with an older design.
+		$overwrite = rest_sanitize_boolean( $request->get_param( 'overwrite_content' ) );
+		if ( Portability::is_diverged( $post_id ) && ! $overwrite ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'code'    => 'content_diverged',
+				'message' => __( 'This page was changed in the block editor after your last save here. Saving will replace those changes (they stay available under Revisions).', 'wp-start-builder' ),
+			], 409 );
+		}
+
 		$css = $this->renderer->compile_css( $tree, $this->globals );
 
 		Post_Types::save_tree( $post_id, $tree, $css );
+
+		// Portable copy in post_content (native blocks + static fallbacks).
+		$sync = Portability::sync( $post_id, $tree, (bool) $request->get_param( 'snapshot' ) || $overwrite );
 
 		// Write the cached per-page CSS file (falls back to inline meta on failure).
 		Plugin::instance()->css_store->write_page( $post_id, $this->renderer->compile_node_css( $tree ) );
@@ -197,6 +211,7 @@ class Rest {
 
 		return new \WP_REST_Response( [
 			'success' => true,
+			'sync'    => $sync,
 			'message' => __( 'Saved', 'wp-start-builder' ),
 			'tree'    => $tree,
 		], 200 );

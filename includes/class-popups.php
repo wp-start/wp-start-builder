@@ -306,6 +306,7 @@ class Popups {
 			// render_template emits the popup's compiled <style> + sanitized tree.
 			$content = Theme_Builder::render_template( $id );
 
+			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $attr_str is built with esc_attr(), $close_btn from esc_attr__(), $content is Renderer output from a sanitized tree.
 			printf(
 				'<div%1$s><div class="wpstart-popup__overlay" data-wpstart-close></div>'
 				. '<div class="wpstart-popup__dialog" role="document" style="max-width:%2$s">%3$s<div class="wpstart-popup__content">%4$s</div></div></div>',
@@ -314,6 +315,7 @@ class Popups {
 				$close_btn, // Trusted markup.
 				$content    // Trusted renderer.
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 	}
 }

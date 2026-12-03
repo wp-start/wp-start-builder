@@ -37,6 +37,19 @@ class Renderer {
 		return '<div class="wpsb-root">' . $html . '</div>';
 	}
 
+	/**
+	 * Render nodes without the root wrapper (used for portable snapshots).
+	 *
+	 * @param array $nodes Nodes.
+	 */
+	public function render_fragment( array $nodes ): string {
+		$html = '';
+		foreach ( $nodes as $node ) {
+			$html .= $this->render_node( (array) $node );
+		}
+		return $html;
+	}
+
 	private function render_node( array $node ): string {
 		$type = $node['type'] ?? '';
 		$widget = $this->widgets->get( $type );

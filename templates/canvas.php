@@ -34,7 +34,7 @@ $body_type = (string) ( $tb['body_type'] ?? '' );
 <a class="wpstart-skip-link" href="#wpstart-content"><?php esc_html_e( 'Skip to content', 'wp-start-builder' ); ?></a>
 
 <?php if ( $header_id ) : ?>
-	<header class="wpstart-site-header"><?php echo Theme_Builder::render_template( $header_id ); // Trusted renderer. ?></header>
+	<header class="wpstart-site-header"><?php echo Theme_Builder::render_template( $header_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree). ?></header>
 <?php endif; ?>
 
 <main class="wpstart-site-main" id="wpstart-content" tabindex="-1">
@@ -45,10 +45,10 @@ $body_type = (string) ( $tb['body_type'] ?? '' );
 		if ( is_singular() ) {
 			while ( have_posts() ) {
 				the_post();
-				echo Theme_Builder::render_template( $body_id ); // Trusted renderer.
+				echo Theme_Builder::render_template( $body_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree).
 			}
 		} else {
-			echo Theme_Builder::render_template( $body_id ); // Trusted renderer.
+			echo Theme_Builder::render_template( $body_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree).
 		}
 	} else {
 		// No body template — only header/footer apply. Render the natural
@@ -59,7 +59,7 @@ $body_type = (string) ( $tb['body_type'] ?? '' );
 				$post_id = get_the_ID();
 				if ( Post_Types::is_enabled( $post_id ) ) {
 					// Built with WP-Start Builder: render its tree directly.
-					echo Theme_Builder::render_template( $post_id ); // Trusted renderer.
+					echo Theme_Builder::render_template( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree).
 				} else {
 					echo '<div class="wpstart-natural-content">';
 					the_content();
@@ -92,7 +92,7 @@ $body_type = (string) ( $tb['body_type'] ?? '' );
 </main>
 
 <?php if ( $footer_id ) : ?>
-	<footer class="wpstart-site-footer"><?php echo Theme_Builder::render_template( $footer_id ); // Trusted renderer. ?></footer>
+	<footer class="wpstart-site-footer"><?php echo Theme_Builder::render_template( $footer_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree). ?></footer>
 <?php endif; ?>
 
 <?php wp_footer(); ?>

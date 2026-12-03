@@ -102,7 +102,7 @@ class Frontend {
 		}
 
 		if ( '' !== $css ) {
-			printf( "<style id=\"wpstart-page-%d\">%s</style>\n", (int) $post_id, $css );
+			printf( "<style id=\"wpstart-page-%d\">%s</style>\n", (int) $post_id, wp_strip_all_tags( $css ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values / sanitize_custom_css (rejects '</style'); tags stripped.
 		}
 	}
 
@@ -112,7 +112,8 @@ class Frontend {
 		if ( empty( $page['custom_js'] ) || empty( $page['js_allowed'] ) ) {
 			return;
 		}
-		printf( "<script id=\"wpstart-page-js-%d\">%s</script>\n", (int) get_queried_object_id(), $page['custom_js'] );
+		// Saved by a user with unfiltered_html (js_allowed); printed via core API.
+		wp_print_inline_script_tag( $page['custom_js'], [ 'id' => 'wpstart-page-js-' . (int) get_queried_object_id() ] );
 	}
 
 	/** Print the site-wide custom CSS (sanitized at save time) in the head. */
@@ -122,7 +123,7 @@ class Frontend {
 		}
 		$css = Plugin::instance()->global_styles->get_custom_css();
 		if ( '' !== trim( $css ) ) {
-			printf( "<style id=\"wpstart-global-custom-css\">%s</style>\n", $css );
+			printf( "<style id=\"wpstart-global-custom-css\">%s</style>\n", wp_strip_all_tags( $css ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values / sanitize_custom_css (rejects '</style'); tags stripped.
 		}
 	}
 
@@ -193,7 +194,7 @@ class Frontend {
 		wp_register_script( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/js/frontend.js', [], WPSTART_BUILDER_VERSION, true );
 
 		$post_id          = is_singular() ? get_queried_object_id() : 0;
-		$singular_enabled = $post_id && Post_Types::is_enabled( $post_id );
+		$singular_enabled = $post_id && Post_Types::is_enabled( $post_id ) && ! Portability::is_diverged( $post_id );
 		$theme_builder    = Plugin::instance()->theme_builder && Plugin::instance()->theme_builder->applies_to_request();
 
 		if ( ! $singular_enabled && ! $theme_builder ) {
@@ -238,6 +239,12 @@ class Frontend {
 			return $content;
 		}
 
+		// Edited outside the builder since the last sync: the newer post_content
+		// wins on the front end until the design is saved again.
+		if ( Portability::is_diverged( $post_id ) ) {
+			return $content;
+		}
+
 		$tree = Post_Types::get_tree( $post_id );
 		if ( empty( $tree ) ) {
 			return $content;
@@ -262,7 +269,7 @@ class Frontend {
 				$css = $this->renderer->compile_css( Post_Types::get_tree( $post_id ), Plugin::instance()->global_styles );
 			}
 			if ( '' !== $css ) {
-				printf( "<style id=\"wpstart-styles-%d\">%s</style>\n", $post_id, $css );
+				printf( "<style id=\"wpstart-styles-%d\">%s</style>\n", (int) $post_id, wp_strip_all_tags( $css ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values / sanitize_custom_css (rejects '</style'); tags stripped.
 			}
 			return; // Full inline already includes the global vars.
 		}
@@ -271,7 +278,7 @@ class Frontend {
 		if ( $this->inline_global ) {
 			$css = Plugin::instance()->css_store->global_css();
 			if ( '' !== $css ) {
-				printf( "<style id=\"wpstart-global-inline\">%s</style>\n", $css );
+				printf( "<style id=\"wpstart-global-inline\">%s</style>\n", wp_strip_all_tags( $css ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values; tags stripped.
 			}
 		}
 	}

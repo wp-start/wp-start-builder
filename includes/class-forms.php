@@ -266,7 +266,9 @@ class Forms {
 	 */
 	public static function is_safe_webhook_url( string $url ): bool {
 		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
-		$safe   = in_array( $scheme, [ 'http', 'https' ], true ) && false !== wp_http_validate_url( $url );
+		$safe   = in_array( $scheme, [ 'http', 'https' ], true )
+			&& false !== wp_http_validate_url( $url )
+			&& self::host_is_public( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		/**
 		 * Filters whether a form webhook URL is allowed.
 		 *
@@ -274,6 +276,31 @@ class Forms {
 		 * @param string $url  Webhook URL.
 		 */
 		return (bool) apply_filters( 'wpstart_builder_form_webhook_url_is_safe', $safe, $url );
+	}
+
+	/**
+	 * Every address the host resolves to must be public. Core's
+	 * wp_http_validate_url() deliberately allows the site's own host (which may
+	 * be "localhost" or an internal name), so webhooks add this stricter check.
+	 * Limitation: gethostbynamel() resolves IPv4 only; IPv6-only hosts are
+	 * rejected, and DNS can change between this check and the request (core's
+	 * reject_unsafe_urls re-validates at request time).
+	 */
+	public static function host_is_public( string $host ): bool {
+		$host = trim( strtolower( $host ), '[]' );
+		if ( '' === $host || 'localhost' === $host || str_ends_with( $host, '.localhost' ) ) {
+			return false;
+		}
+		$ips = filter_var( $host, FILTER_VALIDATE_IP ) ? [ $host ] : gethostbynamel( $host );
+		if ( ! $ips ) {
+			return false;
+		}
+		foreach ( $ips as $ip ) {
+			if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private function send_webhook( string $url, string $form_id, int $post_id, array $data ): void {

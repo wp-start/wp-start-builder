@@ -196,37 +196,29 @@ class Editor {
 	}
 
 	/**
-	 * Collect enqueued webfont stylesheet URLs (Google Fonts, Adobe Typekit,
-	 * Bunny, etc.) so the preview canvas can load the same fonts as the front end.
-	 * We match on known font-CDN hosts to avoid pulling the whole theme in.
+	 * Handles of enqueued webfont stylesheets (theme/plugin fonts served from a
+	 * font service) so the preview canvas loads the same fonts as the front end.
+	 * Detection is generic: an off-site stylesheet whose host or handle mentions
+	 * "font" or "typekit". Nothing is added by WP-Start Builder itself; these are
+	 * the site's own enqueued assets.
 	 *
-	 * @return string[] Unique stylesheet URLs.
+	 * @return string[] Style handles.
 	 */
-	private static function collect_webfont_hrefs(): array {
-		$hosts = [
-			'fonts.googleapis.com',
-			'fonts.bunny.net',
-			'use.typekit.net',
-			'p.typekit.net',
-			'fast.fonts.net',
-			'use.fontawesome.com',
-			'cloud.typography.com',
-		];
-		$hrefs = [];
-		$styles = wp_styles();
+	private static function collect_webfont_handles(): array {
+		$handles   = [];
+		$styles    = wp_styles();
+		$site_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 		foreach ( $styles->queue as $handle ) {
-			$src = isset( $styles->registered[ $handle ] ) ? (string) $styles->registered[ $handle ]->src : '';
-			if ( '' === $src ) {
+			$src  = isset( $styles->registered[ $handle ] ) ? (string) $styles->registered[ $handle ]->src : '';
+			$host = (string) wp_parse_url( $src, PHP_URL_HOST );
+			if ( '' === $host || $host === $site_host ) {
 				continue;
 			}
-			foreach ( $hosts as $host ) {
-				if ( false !== strpos( $src, $host ) ) {
-					$hrefs[] = $src;
-					break;
-				}
+			if ( preg_match( '/font|typekit/i', $host . ' ' . $handle ) ) {
+				$handles[] = $handle;
 			}
 		}
-		return array_values( array_unique( $hrefs ) );
+		return array_values( array_unique( $handles ) );
 	}
 
 	/**
@@ -266,7 +258,7 @@ class Editor {
 		// theme/plugins/mu-plugins. The canvas doesn't run wp_head(), so without this
 		// custom fonts wouldn't load and the preview would fall back to system faces
 		// — breaking WYSIWYG for anything using a webfont.
-		$font_hrefs = self::collect_webfont_hrefs();
+		$font_handles = self::collect_webfont_handles();
 
 		$is_template  = self::is_chromeless( $post_id );
 		$chrome       = $is_template ? [ 'header' => 0, 'footer' => 0 ] : $this->resolve_chrome_for( $post_id );
@@ -279,7 +271,6 @@ class Editor {
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=utf-8' );
 
-		$frontend_css = WPSTART_BUILDER_URL . 'assets/css/frontend.css?v=' . WPSTART_BUILDER_VERSION;
 		?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -287,11 +278,16 @@ class Editor {
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex,nofollow">
-	<link rel="stylesheet" href="<?php echo esc_url( $frontend_css ); ?>">
-	<?php foreach ( $font_hrefs as $href ) { printf( '<link rel="stylesheet" href="%s">' . "\n", esc_url( $href ) ); /* Webfonts, so the preview matches the front end */ } ?>
+	<?php
+	// Front-end stylesheet + the site's webfonts, so the preview matches the front end.
+	if ( ! wp_style_is( 'wpstart-frontend', 'registered' ) ) {
+		wp_register_style( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/css/frontend.css', [], WPSTART_BUILDER_VERSION );
+	}
+	wp_print_styles( array_merge( [ 'wpstart-frontend' ], $font_handles ) );
+	?>
 	<?php if ( ! empty( $canvas_styles ) ) { wp_print_styles( $canvas_styles ); /* CSS enqueued by shortcodes/widgets in the canvas */ } ?>
-	<style id="wpstart-dynamic-css"><?php echo $css; // Compiled from sanitized values. ?></style>
-	<style id="wpstart-global-custom-css"><?php echo $plugin->global_styles->get_custom_css(); // Sanitized at save time. ?></style>
+	<style id="wpstart-dynamic-css"><?php echo wp_strip_all_tags( $css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values / sanitize_custom_css (rejects '</style'); tags stripped. ?></style>
+	<style id="wpstart-global-custom-css"><?php echo wp_strip_all_tags( $plugin->global_styles->get_custom_css() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS context: compiled from whitelisted values / sanitize_custom_css (rejects '</style'); tags stripped. ?></style>
 	<style>
 		.wpstart-canvas-empty{padding:80px 20px;text-align:center;color:#9ca3af;font-family:system-ui,sans-serif;border:2px dashed #e4e6eb;border-radius:8px;margin:20px;}
 		.wpstart-editable{position:relative;cursor:pointer;outline:1px solid transparent;transition:outline-color .1s;}
@@ -323,20 +319,20 @@ class Editor {
 		<?php if ( '' !== $header_html ) : ?>
 			<div class="wpstart-region wpstart-region--header" data-wpsb-region="header" data-wpsb-template="<?php echo esc_attr( $header_id ); ?>">
 				<button type="button" class="wpstart-region__badge" data-wpsb-edit-region="header"><?php esc_html_e( '✎ Edit Header', 'wp-start-builder' ); ?></button>
-				<?php echo $header_html; // Trusted renderer + compiled CSS. ?>
+				<?php echo $header_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree). ?>
 			</div>
 		<?php else : ?>
 			<div class="wpstart-region-add" data-wpsb-add="header"><?php esc_html_e( '+ Add Header', 'wp-start-builder' ); ?></div>
 		<?php endif; ?>
 	<?php endif; ?>
 
-	<div id="wpstart-canvas"><?php echo $html; // Built by trusted Renderer from sanitized tree. ?></div>
+	<div id="wpstart-canvas"><?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree). ?></div>
 
 	<?php if ( $show_chrome ) : ?>
 		<?php if ( '' !== $footer_html ) : ?>
 			<div class="wpstart-region wpstart-region--footer" data-wpsb-region="footer" data-wpsb-template="<?php echo esc_attr( $footer_id ); ?>">
 				<button type="button" class="wpstart-region__badge" data-wpsb-edit-region="footer"><?php esc_html_e( '✎ Edit Footer', 'wp-start-builder' ); ?></button>
-				<?php echo $footer_html; // Trusted renderer + compiled CSS. ?>
+				<?php echo $footer_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer output: built from a sanitized tree, each widget escapes its own fields (see Security::sanitize_tree). ?>
 			</div>
 		<?php else : ?>
 			<div class="wpstart-region-add" data-wpsb-add="footer"><?php esc_html_e( '+ Add Footer', 'wp-start-builder' ); ?></div>

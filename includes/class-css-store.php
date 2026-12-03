@@ -55,18 +55,26 @@ class Css_Store {
 		return wp_mkdir_p( $dir ) && wp_is_writable( $dir );
 	}
 
-	/** Write a file atomically-ish; returns true on success. */
+	/** Direct filesystem access (the cache lives in uploads, owned by PHP). */
+	private function fs(): \WP_Filesystem_Direct {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+		return new \WP_Filesystem_Direct( null );
+	}
+
+	/** Write a file atomically-ish (temp file + move); returns true on success. */
 	private function put( string $filename, string $contents ): bool {
 		if ( ! $this->ensure_dir() ) {
 			return false;
 		}
+		$fs   = $this->fs();
 		$path = trailingslashit( $this->base_dir() ) . $filename;
 		$tmp  = $path . '.' . wp_rand() . '.tmp';
-		if ( false === @file_put_contents( $tmp, $contents ) ) {
+		if ( ! $fs->put_contents( $tmp, $contents ) ) {
 			return false;
 		}
-		if ( ! @rename( $tmp, $path ) ) {
-			@unlink( $tmp );
+		if ( ! $fs->move( $tmp, $path, true ) ) {
+			wp_delete_file( $tmp );
 			return false;
 		}
 		return true;
@@ -118,7 +126,7 @@ class Css_Store {
 	public function delete_page( int $post_id ): void {
 		$path = trailingslashit( $this->base_dir() ) . $this->page_filename( $post_id );
 		if ( file_exists( $path ) ) {
-			@unlink( $path );
+			wp_delete_file( $path );
 		}
 	}
 
@@ -149,7 +157,7 @@ class Css_Store {
 			return;
 		}
 		foreach ( (array) glob( trailingslashit( $dir ) . '*.css' ) as $file ) {
-			@unlink( $file );
+			wp_delete_file( $file );
 		}
 	}
 }

@@ -68,6 +68,8 @@ final class Plugin {
 		require_once $includes . 'class-frontend.php';
 		require_once $includes . 'class-admin.php';
 		require_once $includes . 'class-migration.php';
+		require_once $includes . 'class-block-serializer.php';
+		require_once $includes . 'class-portability.php';
 	}
 
 	public function boot(): void {

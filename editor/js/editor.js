@@ -2399,7 +2399,7 @@
 		if (inspectorTab === 'style') renderInspector();
 	}
 
-	function save(silent) {
+	function save(silent, overwrite) {
 		// The Save button's onclick passes the click event as the first arg, so
 		// only an explicit `true` (from autosave) counts as silent — otherwise a
 		// manual click would be mistaken for an autosave and skip its snapshot.
@@ -2411,10 +2411,18 @@
 			tree: state.tree,
 			page_settings: state.pageSettings,
 			title: state.title,
-			snapshot: !silent // manual saves create a restore point; autosaves don't
+			snapshot: !silent, // manual saves create a restore point; autosaves don't
+			overwrite_content: overwrite === true
 		}).then(function (res) {
 			if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
-			if (res.ok) { state.dirty = false; toast(silent ? 'Autosaved' : 'Saved'); }
+			if (!res.ok && res.data && res.data.code === 'content_diverged') {
+				// Edited in the block editor since our last save. Autosave never
+				// overwrites; a manual save asks first.
+				if (silent) { if (!state.divergedWarned) { state.divergedWarned = true; toast('Autosave paused: page changed in the block editor', true); } return; }
+				if (window.confirm(res.data.message + '\n\nReplace the block-editor version with this design?')) { save(false, true); }
+				return;
+			}
+			if (res.ok) { state.dirty = false; state.divergedWarned = false; toast(silent ? 'Autosaved' : 'Saved'); }
 			else if (!silent) toast('Save failed', true);
 		}).catch(function () {
 			if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
