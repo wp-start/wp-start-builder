@@ -21,7 +21,7 @@ const design = ( headline ) => [ {
 			type: 'columns', id: 'pcols', settings: { content: {} },
 			children: [
 				{ type: 'column', id: 'pc1', settings: { content: {} }, children: [ { type: 'heading', id: 'pc1h', settings: { content: { text: 'Left column', tag: 'h3' } } } ] },
-				{ type: 'column', id: 'pc2', settings: { content: {} }, children: [ { type: 'list', id: 'pc2l', settings: { content: { items: [ { text: 'First point' }, { text: 'Second point' } ] } } } ] },
+				{ type: 'column', id: 'pc2', settings: { content: {} }, children: [ { type: 'icon_list', id: 'pc2l', settings: { content: { items: [ { text: 'First point' }, { text: 'Second point' } ] } } } ] },
 			],
 		},
 		{ type: 'spacer', id: 'psp', settings: { content: { height: '32px' } } },

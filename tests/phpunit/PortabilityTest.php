@@ -90,6 +90,19 @@ class PortabilityTest extends WP_UnitTestCase {
 		$this->assertGreaterThanOrEqual( 1, $serializer->stats['snapshot'], 'Pricing table became a static HTML snapshot.' );
 	}
 
+	public function test_mapped_and_omitted_types_are_real_widgets() {
+		foreach ( array_merge( Block_Serializer::MAPPED, Block_Serializer::OMIT ) as $type ) {
+			$this->assertTrue( \WPStart\Builder\Widgets::is_registered( $type ), "Serializer references unknown widget type '{$type}'." );
+		}
+	}
+
+	public function test_icon_list_becomes_core_list() {
+		$tree   = Security::sanitize_tree( array( array( 'type' => 'icon_list', 'id' => 'l1', 'settings' => array( 'content' => array( 'items' => array( array( 'text' => 'One' ), array( 'text' => 'Two' ) ) ) ) ) ) );
+		$markup = ( new Block_Serializer( Plugin::instance()->renderer, true ) )->serialize( $tree );
+		$this->assertStringContainsString( '<!-- wp:list -->', $markup );
+		$this->assertStringContainsString( '<li>Two</li>', $markup );
+	}
+
 	public function test_portable_markup_renders_without_the_builder() {
 		$serializer = new Block_Serializer( Plugin::instance()->renderer, true );
 		$html       = do_blocks( $serializer->serialize( $this->tree() ) );

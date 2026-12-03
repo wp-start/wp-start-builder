@@ -33,6 +33,9 @@ class Block_Serializer {
 	/** Bump when the mapping changes; stored with every sync. */
 	const SCHEMA_VERSION = 1;
 
+	/** Widget types mapped to native core blocks (kept in sync with the switch below; tested). */
+	const MAPPED = array( 'section', 'column', 'columns', 'heading', 'text', 'button', 'image', 'icon_list', 'spacer', 'divider', 'video', 'shortcode', 'global_block' );
+
 	/** Widgets that are dropped from the portable snapshot. */
 	const OMIT = array( 'form', 'ofb_form' );
 
@@ -121,7 +124,7 @@ class Block_Serializer {
 			case 'image':
 				$block = $this->image( $content );
 				break;
-			case 'list':
+			case 'icon_list':
 				$block = $this->list_block( $content );
 				break;
 			case 'spacer':
