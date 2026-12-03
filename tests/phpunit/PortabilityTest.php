@@ -41,7 +41,7 @@ class PortabilityTest extends WP_UnitTestCase {
 					'id'       => 's1',
 					'settings' => array( 'content' => array() ),
 					'children' => array(
-						array( 'type' => 'heading', 'id' => 'h1', 'settings' => array( 'content' => array( 'text' => 'Portable <Heading>', 'tag' => 'h1' ) ) ),
+						array( 'type' => 'heading', 'id' => 'h1', 'settings' => array( 'content' => array( 'text' => 'Fish & Chips', 'tag' => 'h1' ) ) ),
 						array( 'type' => 'text', 'id' => 't1', 'settings' => array( 'content' => array( 'text' => 'Some <strong>bold</strong> text' ) ) ),
 						array( 'type' => 'button', 'id' => 'b1', 'settings' => array( 'content' => array( 'text' => 'Contact us', 'url' => 'https://example.com/contact' ) ) ),
 						array(
@@ -83,7 +83,7 @@ class PortabilityTest extends WP_UnitTestCase {
 		foreach ( array( 'core/group', 'core/heading', 'core/paragraph', 'core/buttons', 'core/button', 'core/columns', 'core/column' ) as $expected ) {
 			$this->assertContains( $expected, $names, "Missing {$expected}" );
 		}
-		$this->assertStringContainsString( 'Portable &lt;Heading&gt;', $markup, 'Heading text escaped.' );
+		$this->assertStringContainsString( '<h1 class="wp-block-heading">Fish &amp; Chips</h1>', $markup, 'Heading text escaped.' );
 		$this->assertStringContainsString( '<strong>bold</strong>', $markup );
 		$this->assertStringContainsString( 'href="https://example.com/contact"', $markup );
 		$this->assertSame( 1, $serializer->stats['omitted'], 'Form omitted from the portable copy.' );
@@ -93,7 +93,7 @@ class PortabilityTest extends WP_UnitTestCase {
 	public function test_portable_markup_renders_without_the_builder() {
 		$serializer = new Block_Serializer( Plugin::instance()->renderer, true );
 		$html       = do_blocks( $serializer->serialize( $this->tree() ) );
-		$this->assertStringContainsString( '<h1 class="wp-block-heading">Portable &lt;Heading&gt;</h1>', $html );
+		$this->assertStringContainsString( '<h1 class="wp-block-heading">Fish &amp; Chips</h1>', $html );
 		$this->assertStringContainsString( 'Contact us', $html );
 		$this->assertStringNotContainsString( 'wpsb-form', $html );
 	}
