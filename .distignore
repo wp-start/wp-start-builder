@@ -1,6 +1,8 @@
 /blueprint.json
 /composer.json
 /composer.lock
+/dist
+/dist-check
 /.distignore
 /docs
 /.git

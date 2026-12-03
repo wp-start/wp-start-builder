@@ -150,16 +150,23 @@ jobs:
     needs: [ php-lint, js-lint ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build reproducible ZIP
+      - name: Build reproducible ZIP (twice, hashes must match)
         run: |
-          mkdir -p dist/wp-start-builder
-          rsync -a --exclude-from=.distignore ./ dist/wp-start-builder/
-          cd dist
-          # Normalise mtimes and ordering so identical sources give identical ZIPs.
-          find wp-start-builder -exec touch -h -d '2026-01-01T00:00:00Z' {} +
-          find wp-start-builder -type f | LC_ALL=C sort | zip -X -q -@ wp-start-builder.zip
-          sha256sum wp-start-builder.zip | tee wp-start-builder.zip.sha256
-          unzip -l wp-start-builder.zip | tail -1
+          build() {
+            rm -rf "$1" && mkdir -p "$1/wp-start-builder"
+            rsync -a --exclude-from=.distignore ./ "$1/wp-start-builder/"
+            ( cd "$1"
+              find wp-start-builder -exec touch -h -d '2026-01-01T00:00:00Z' {} +
+              find wp-start-builder -type f | LC_ALL=C sort | zip -X -q -@ wp-start-builder.zip )
+          }
+          build dist
+          sleep 2
+          build dist-check
+          a=$(sha256sum dist/wp-start-builder.zip | cut -d' ' -f1)
+          b=$(sha256sum dist-check/wp-start-builder.zip | cut -d' ' -f1)
+          echo "build 1: $a"; echo "build 2: $b"
+          test "$a" = "$b"
+          (cd dist && sha256sum wp-start-builder.zip | tee wp-start-builder.zip.sha256 && unzip -l wp-start-builder.zip | tail -1)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wp-start-builder-zip

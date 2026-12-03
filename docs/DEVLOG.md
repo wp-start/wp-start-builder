@@ -7,7 +7,8 @@ Rule: nothing is marked "working" without a test run that is recorded here.
 
 | Phase | Status |
 |---|---|
-| 1 Foundation | In progress |
+| M1 Foundation | Done, except PHPCS gate (#1); see DEVELOPMENT_STATUS.md |
+| M2 Content portability | Core done; style mapping open (#3) |
 | 2 Core Editor | Not started |
 | 3 Design Library | Not started |
 | 4 Professional Features | Not started |
@@ -22,6 +23,36 @@ Rule: nothing is marked "working" without a test run that is recorded here.
 - `wp-start` org currently holds: `announcements` (public), `demo-repository` (private).
 
 ## Log
+
+### 2026-12-03 — Session 2: Milestone 1 completed, Milestone 2 core
+
+Context: the owner confirmed Open Builder as the base and asked to finish M1 and start M2. No new fork; research was not repeated.
+
+**CI:**
+- Actions was already running on the fork; my earlier "not running" was a timing mistake.
+- Workflow audited: read-only token, no secrets, no `pull_request_target`, no deploys. Actions are now pinned to commit SHAs.
+- Org-level Actions policy could not be read (token lacks `admin:org`). Nothing was changed there.
+
+**CI runs and what they found:**
+
+| Run | Result | Finding → fix |
+|---|---|---|
+| 47172525870 | PHPUnit OK on 7.1.5 (11 tests) | WP 6.8 job failed (WooCommerce 11 needs WP 7.0) → matrix without Woo on 6.8 |
+| 47210495926 | 62/64 PHPUnit, e2e green | `http://localhost` passed `wp_http_validate_url` (core allows the site's own host) → `host_is_public()`. Plugin Check: 28 errors → fixed |
+| 47211548525 | Plugin Check 0 errors | My `WP_Filesystem_Direct` switch fataled outside wp-admin (`FS_CHMOD_FILE`) → constants defined, `CssStoreTest` added |
+| 47212217239 | PHPUnit all green | e2e: list missing after deactivation (`list` ≠ `icon_list`) → fixed, plus a type-guard test |
+| 47212884983 / 47213521664 | — | Theme footer has columns (test scope); specs raced while (de)activating → `workers: 1` |
+| **47214679923** | **all 14 jobs green** | PHPUnit 73 tests / 164 assertions × 3 WP versions; Playwright 7 passed; Plugin Check 0 errors |
+
+**Delivered (commits `a26b479` … `c81c728`):**
+- Identity migration through an explicit mapping (`tools/rebrand.py`, `docs/migration/identifier-map.md`), plus non-destructive data migration (`class-migration.php`).
+- Safe uninstall; Custom HTML trust model; filtered dynamic HTML values; `/form-token` and rate limiting; webhook hardening.
+- Portability: `Block_Serializer` and `Portability` (ADR-0002). Revisions, conflict detection (409), deactivation e2e including block-editor validity.
+- ADR-0001 amended: the GPL-2+/GPLv3 wording is now correct; the decision is unchanged.
+- `docs/UPSTREAM.md` (cherry-pick strategy; upstream has no new commits).
+- GitHub: Issues enabled on the repo, milestones M1–M5, issues #1–#10, labels.
+
+**Blockers:** none. **Open:** see DEVELOPMENT_STATUS.md → "Next steps".
 
 ### 2026-12-03 — Session 1: research, fork, Phase 1 start
 

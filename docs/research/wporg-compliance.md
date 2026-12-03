@@ -12,21 +12,21 @@ Sources:
 
 | Guideline | Requirement | Implementation in WP-Start Builder | Evidence | Test result |
 |---|---|---|---|---|
-| G1/G2 GPL | All code, data, images and fonts GPL-compatible; licenses verified | `LICENSES.md` inventory (TODO). No GSAP | research/candidates.md | — |
+| G1/G2 GPL | All code, data, images and fonts GPL-compatible; licenses verified | CREDITS.md inventory; vendored CodeMirror removed; no GSAP; LICENSE keeps upstream notice | CREDITS.md, LICENSE | Plugin Check 0 errors (run 47214679923) |
 | G3 | Stable version in the directory | SVN tags | — | — |
-| G4 | Human-readable code; source for builds | Sources and `package.json` shipped; readme links GitHub | — | — |
+| G4 | Human-readable code; source for builds | No minified/vendored JS shipped; readme links GitHub source | readme.txt | Plugin Check `minified_files` pass |
 | G5/G6 | No trialware; services must have substance | 100% free, no license server | — | — |
-| G7 | No external calls without opt-in | Design library is bundled locally; any remote library is opt-in and documented | — | — |
-| G8 | No remote code; JS/CSS local; no CDN | All libraries bundled; template JSON is data only | — | — |
-| G9 | Honest: credit the original authors | Open Builder credited in LICENSE, README, readme.txt; git history kept | fork | — |
+| G7 | No external calls without opt-in | No telemetry; embeds only when the user adds a widget; webhooks only to user-set public URLs | readme.txt "External services" | FormWebhookTest |
+| G8 | No remote code; JS/CSS local; no CDN | All assets local; canvas webfonts are the site's own enqueued styles (no hardcoded hosts) | class-editor.php | Plugin Check offloading check pass |
+| G9 | Honest: credit the original authors | Header, LICENSE, readme, CREDITS.md, changelog-upstream.md; full git history | fork | — |
 | G10 | No public credits by default | No "powered by" | — | — |
 | G11 | Notices dismissible, no ads | — | — | — |
-| G12 | Max 5 tags, no competitor names | readme.txt | — | — |
-| G13 | Use core libraries | wp-element/React, jQuery, `wp_mail` | — | — |
+| G12 | Max 5 tags, no competitor names | 5 tags, no competitor names | readme.txt | Plugin Check readme checks pass |
+| G13 | Use core libraries | Core CodeMirror, jQuery, wp_mail, WP HTTP API, WP_Filesystem | — | Plugin Check pass |
 | G14/G15 | SVN for releases; bump versions | Release workflow | — | — |
-| G16 | Complete plugin, zip < 10 MB | `.distignore` strips dev files | — | — |
+| G16 | Complete plugin, zip < 10 MB | `.distignore`; ZIP 80 files, ~182 KB compressed | CI artifact | package job |
 | G17 | No trademark at start of slug | "WP" is allowed but must not confuse. `wp-start-builder` is free (API: not found). "Start" trademark not yet checked | — | — |
-| Common issues | Sanitize/escape/nonce/caps/prepare/ABSPATH/enqueue/unique prefix (`wpstart_`)/i18n | PHPCS WPCS + Plugin Check in CI | — | — |
+| Common issues | Sanitize/escape/nonce/caps/prepare/ABSPATH/enqueue/unique prefix/i18n | Prefix `wpstart_builder_`; text domain `wp-start-builder`; escaping fixed or justified | Plugin Check | 0 errors; PHPCS full gate pending (#1) |
 
 ## GSAP verdict: do NOT bundle
 
