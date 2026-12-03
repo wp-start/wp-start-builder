@@ -5,8 +5,8 @@
  * @package WPStartBuilder
  */
 
-use OpenBuilder\Rest;
-use OpenBuilder\Security;
+use WPStart\Builder\Rest;
+use WPStart\Builder\Security;
 
 /**
  * Baseline security tests for the inherited Open Builder REST API.

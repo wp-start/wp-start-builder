@@ -19,7 +19,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="open-builder"/>
+				
 				<element value="wp-start-builder"/>
 			</property>
 		</properties>

@@ -1,9 +1,19 @@
+# WP-Start Builder CI.
+#
+# Security posture:
+# - Read-only GITHUB_TOKEN, no secrets, no deployments, no pull_request_target.
+# - Third-party actions pinned to full commit SHAs (tag in the comment).
+# - Only GitHub-hosted runners.
+#
+# Quality gates (blocking): PHP lint, PHPUnit, Plugin Check (errors), Playwright.
+# Report-only for now: full PHPCS (tracked in DEVELOPMENT_STATUS.md).
 name: CI
 
 on:
   push:
-    branches: [ main, 'phase-*/**' ]
+    branches: [ master, main, 'phase-*/**' ]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,6 +21,9 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  WP_ENV_VERSION: '12.3.0'
 
 jobs:
   php-lint:
@@ -21,69 +34,112 @@ jobs:
       matrix:
         php: [ '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
     steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@2.40.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: none
-      - run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+      - run: find . -path ./vendor -prune -o -path ./node_modules -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+
+  js-lint:
+    name: JS syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm run lint:js
 
   phpcs:
     name: PHPCS (WPCS + PHPCompatibility)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@2.40.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           coverage: none
           tools: composer
       - run: composer install --no-progress --prefer-dist
-      # Baseline inherited from upstream is not clean yet: report, don't block.
-      # Tracked in docs/DEVLOG.md; flipped to blocking in Phase 5.
-      - run: vendor/bin/phpcs --report=summary --report-full=phpcs-report.txt || true
-      - run: vendor/bin/phpcs --sniffs=WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.DB.PreparedSQL,PHPCompatibility.FunctionUse.RemovedFunctions -s
-        continue-on-error: true
-      - uses: actions/upload-artifact@v7
+      - name: Full PHPCS report (report-only until Milestone 5)
+        run: vendor/bin/phpcs --report=summary --report-full=phpcs-report.txt || true
+      - name: Security sniffs (report-only until baseline is fixed)
+        run: vendor/bin/phpcs --sniffs=WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.DB.PreparedSQL --report=summary || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phpcs-report
           path: phpcs-report.txt
 
   phpunit:
-    name: PHPUnit (WordPress ${{ matrix.wp }})
+    name: PHPUnit (WP ${{ matrix.wp }}, PHP ${{ matrix.php }}${{ matrix.woo && ', WooCommerce' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        wp: [ 'WordPress/WordPress#7.1.5', 'WordPress/WordPress#6.8.13' ]
+        include:
+          - { wp: '7.1.5',  php: '8.4', woo: true  }
+          - { wp: '7.0.9',  php: '8.3', woo: true  }
+          - { wp: '6.8.13', php: '8.0', woo: false } # WooCommerce 11.x needs WP 7.0
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - uses: shivammathur/setup-php@2.40.0
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           tools: composer
       - run: composer install --no-progress --prefer-dist
-      - name: Start wp-env
+      - name: Configure wp-env for this matrix entry
         run: |
-          jq --arg core '${{ matrix.wp }}' '.core = $core' .wp-env.json > .wp-env.override.json
-          npx --yes @wordpress/env@12.3.0 start
-      - name: Run tests
-        run: npx --yes @wordpress/env@12.3.0 run tests-cli --env-cwd=wp-content/plugins/$(basename $PWD) vendor/bin/phpunit
+          jq --arg core "WordPress/WordPress#${{ matrix.wp }}" --arg php "${{ matrix.php }}" --argjson woo ${{ matrix.woo }} \
+            '.core = $core | .phpVersion = $php | if $woo then . else .plugins = ["."] end' .wp-env.json > .wp-env.override.json
+          cat .wp-env.override.json
+      - run: npx --yes @wordpress/env@${WP_ENV_VERSION} start
+      - name: PHPUnit
+        run: npx --yes @wordpress/env@${WP_ENV_VERSION} run tests-cli --env-cwd=wp-content/plugins/$(basename $PWD) vendor/bin/phpunit --log-junit phpunit-junit.xml
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phpunit-wp-${{ matrix.wp }}
+          path: phpunit-junit.xml
+          if-no-files-found: ignore
+
+  e2e:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx wp-env start
+      - run: npx wp-env run cli wp plugin list
+      - run: npx playwright test
+        env:
+          CI: 'true'
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
 
   plugin-check:
     name: WordPress Plugin Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build release directory (respects .distignore)
         run: |
           mkdir -p dist/wp-start-builder
           rsync -a --exclude-from=.distignore ./ dist/wp-start-builder/
-      - uses: wordpress/plugin-check-action@v1.1.9
+      - uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: dist/wp-start-builder
           slug: wp-start-builder
@@ -91,15 +147,22 @@ jobs:
   package:
     name: Build installable ZIP
     runs-on: ubuntu-latest
-    needs: [ php-lint ]
+    needs: [ php-lint, js-lint ]
     steps:
-      - uses: actions/checkout@v7
-      - run: |
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build reproducible ZIP
+        run: |
           mkdir -p dist/wp-start-builder
           rsync -a --exclude-from=.distignore ./ dist/wp-start-builder/
-          cd dist && zip -qr wp-start-builder.zip wp-start-builder
-          ls -lh wp-start-builder.zip
-      - uses: actions/upload-artifact@v7
+          cd dist
+          # Normalise mtimes and ordering so identical sources give identical ZIPs.
+          find wp-start-builder -exec touch -h -d '2026-01-01T00:00:00Z' {} +
+          find wp-start-builder -type f | LC_ALL=C sort | zip -X -q -@ wp-start-builder.zip
+          sha256sum wp-start-builder.zip | tee wp-start-builder.zip.sha256
+          unzip -l wp-start-builder.zip | tail -1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wp-start-builder-zip
-          path: dist/wp-start-builder.zip
+          path: |
+            dist/wp-start-builder.zip
+            dist/wp-start-builder.zip.sha256

@@ -1,0 +1,22 @@
+{
+  "name": "wp-start-builder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WP-Start Builder: free, open-source visual website builder for WordPress.",
+  "license": "GPL-2.0-or-later",
+  "repository": "github:wp-start/wp-start-builder",
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "test:e2e": "playwright test",
+    "lint:js": "node --check assets/js/frontend.js && node --check assets/js/popups.js && node --check editor/js/editor.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@wordpress/env": "12.3.0"
+  },
+  "overrides": {
+    "isomorphic-git": "1.45.0"
+  }
+}
