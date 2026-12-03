@@ -63,11 +63,13 @@ test( 'content and layout survive deactivation; blocks are valid', async ( { pag
 	await expect( page.getByRole( 'link', { name: 'Book a call' } ) ).toHaveAttribute( 'href', 'https://example.com/book' );
 	await expect( page.getByRole( 'heading', { name: 'Left column', level: 3 } ) ).toBeVisible();
 	await expect( page.getByText( 'Second point' ) ).toBeVisible();
-	await expect( page.locator( '.wp-block-columns' ) ).toHaveCount( 1 );
-	await expect( page.locator( '.wp-block-columns > .wp-block-column' ) ).toHaveCount( 2 );
+	// Scope to the post content: block themes also use columns in their footer.
+	const content = page.locator( '.wp-block-post-content, .entry-content' ).first();
+	await expect( content.locator( '.wp-block-columns' ) ).toHaveCount( 1 );
+	await expect( content.locator( '.wp-block-columns > .wp-block-column' ) ).toHaveCount( 2 );
 	// Columns still lay out side by side using core's own CSS.
 	await page.setViewportSize( { width: 1280, height: 900 } );
-	const cols = page.locator( '.wp-block-columns > .wp-block-column' );
+	const cols = content.locator( '.wp-block-columns > .wp-block-column' );
 	const a = await cols.nth( 0 ).boundingBox();
 	const b = await cols.nth( 1 ).boundingBox();
 	expect( a && b && Math.abs( a.y - b.y ) < 5 && b.x > a.x ).toBeTruthy();
