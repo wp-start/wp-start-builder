@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, 'phase-*/**' ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint:
+    name: PHP lint (${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+
+  phpcs:
+    name: PHPCS (WPCS + PHPCompatibility)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+      - run: composer install --no-progress --prefer-dist
+      # Baseline inherited from upstream is not clean yet: report, don't block.
+      # Tracked in docs/DEVLOG.md; flipped to blocking in Phase 5.
+      - run: vendor/bin/phpcs --report=summary --report-full=phpcs-report.txt || true
+      - run: vendor/bin/phpcs --sniffs=WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.DB.PreparedSQL,PHPCompatibility.FunctionUse.RemovedFunctions -s
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phpcs-report
+          path: phpcs-report.txt
+
+  phpunit:
+    name: PHPUnit (WordPress ${{ matrix.wp }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: [ 'WordPress/WordPress#7.1.5', 'WordPress/WordPress#6.8.13' ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-progress --prefer-dist
+      - name: Start wp-env
+        run: |
+          jq --arg core '${{ matrix.wp }}' '.core = $core' .wp-env.json > .wp-env.override.json
+          npx --yes @wordpress/env@12.3.0 start
+      - name: Run tests
+        run: npx --yes @wordpress/env@12.3.0 run tests-cli --env-cwd=wp-content/plugins/$(basename $PWD) vendor/bin/phpunit
+
+  plugin-check:
+    name: WordPress Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build release directory (respects .distignore)
+        run: |
+          mkdir -p dist/wp-start-builder
+          rsync -a --exclude-from=.distignore ./ dist/wp-start-builder/
+      - uses: wordpress/plugin-check-action@v1.1.9
+        with:
+          build-dir: dist/wp-start-builder
+          slug: wp-start-builder
+
+  package:
+    name: Build installable ZIP
+    runs-on: ubuntu-latest
+    needs: [ php-lint ]
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p dist/wp-start-builder
+          rsync -a --exclude-from=.distignore ./ dist/wp-start-builder/
+          cd dist && zip -qr wp-start-builder.zip wp-start-builder
+          ls -lh wp-start-builder.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wp-start-builder-zip
+          path: dist/wp-start-builder.zip
