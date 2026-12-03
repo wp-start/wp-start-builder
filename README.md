@@ -1,3 +1,10 @@
+> **WP-Start Builder** is a free, GPL-2.0-or-later visual website builder by [WP-Start](https://wp-start.nl/).
+> It is a fork of [Open Builder](https://github.com/shaksphere/open-builder) by shaksphere; see [CREDITS.md](CREDITS.md).
+> Architecture decisions: [docs/adr](docs/adr). Development log: [docs/DEVLOG.md](docs/DEVLOG.md).
+> Status: **pre-alpha, Phase 1 (foundation).** The text below is the upstream README and still describes Open Builder.
+
+---
+
 # Open Builder
 
 **A genuinely free, open-source visual website builder for WordPress.**
