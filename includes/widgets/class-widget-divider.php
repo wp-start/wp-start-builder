@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Divider extends Abstract_Widget {
 
 	public function type(): string { return 'divider'; }
-	public function title(): string { return __( 'Divider', 'open-builder' ); }
+	public function title(): string { return __( 'Divider', 'wp-start-builder' ); }
 	public function category(): string { return 'Layout'; }
 	public function icon(): string { return 'divider'; }
 
@@ -14,13 +14,13 @@ class Widget_Divider extends Abstract_Widget {
 		return [
 			'color' => [
 				'type'    => 'color',
-				'label'   => __( 'Color', 'open-builder' ),
-				'default' => 'var(--ob-color-muted)',
+				'label'   => __( 'Color', 'wp-start-builder' ),
+				'default' => 'var(--wpsb-color-muted)',
 				'group'   => 'content',
 			],
 			'thickness' => [
 				'type'    => 'text',
-				'label'   => __( 'Thickness', 'open-builder' ),
+				'label'   => __( 'Thickness', 'wp-start-builder' ),
 				'default' => '1px',
 				'group'   => 'content',
 			],
@@ -33,7 +33,7 @@ class Widget_Divider extends Abstract_Widget {
 		$color = '' !== $color ? $color : 'currentColor';
 		$thick = '' !== $thick ? $thick : '1px';
 		return sprintf(
-			'<hr class="ob-divider" style="border:none;border-top:%s solid %s" />',
+			'<hr class="wpsb-divider" style="border:none;border-top:%s solid %s" />',
 			esc_attr( $thick ),
 			esc_attr( $color )
 		);

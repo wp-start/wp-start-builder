@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Column extends Abstract_Widget {
 
 	public function type(): string { return 'column'; }
-	public function title(): string { return __( 'Column', 'open-builder' ); }
+	public function title(): string { return __( 'Column', 'wp-start-builder' ); }
 	public function category(): string { return 'Layout'; }
 	public function icon(): string { return 'column'; }
 	public function is_container(): bool { return true; }

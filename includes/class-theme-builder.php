@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -11,15 +11,15 @@ defined( 'ABSPATH' ) || exit;
  */
 class Theme_Builder {
 
-	const META_TYPE       = '_openb_template_type';
-	const META_CONDITIONS = '_openb_conditions';
+	const META_TYPE       = '_wpstart_builder_template_type';
+	const META_CONDITIONS = '_wpstart_builder_conditions';
 
 	/**
 	 * Option: when true, header/footer/templates may take over the *entire* site,
 	 * including pages built with the theme or another builder (e.g. Elementor).
-	 * Off by default so Open Builder never alters a page it didn't build.
+	 * Off by default so WP-Start Builder never alters a page it didn't build.
 	 */
-	const OPTION_SITE_WIDE = 'openb_templates_site_wide';
+	const OPTION_SITE_WIDE = 'wpstart_builder_templates_site_wide';
 
 	public static function site_wide_enabled(): bool {
 		return (bool) get_option( self::OPTION_SITE_WIDE, false );
@@ -46,12 +46,12 @@ class Theme_Builder {
 	/** Template types and their human labels. */
 	public static function types(): array {
 		return [
-			'header'  => __( 'Header', 'open-builder' ),
-			'footer'  => __( 'Footer', 'open-builder' ),
-			'single'  => __( 'Single', 'open-builder' ),
-			'archive' => __( 'Archive', 'open-builder' ),
-			'search'  => __( 'Search Results', 'open-builder' ),
-			'404'     => __( '404 Page', 'open-builder' ),
+			'header'  => __( 'Header', 'wp-start-builder' ),
+			'footer'  => __( 'Footer', 'wp-start-builder' ),
+			'single'  => __( 'Single', 'wp-start-builder' ),
+			'archive' => __( 'Archive', 'wp-start-builder' ),
+			'search'  => __( 'Search Results', 'wp-start-builder' ),
+			'404'     => __( '404 Page', 'wp-start-builder' ),
 		];
 	}
 
@@ -81,23 +81,23 @@ class Theme_Builder {
 	 * Admin: type + conditions metaboxes on the template edit screen
 	 * --------------------------------------------------------------------- */
 	public function meta_boxes(): void {
-		add_meta_box( 'openb-template-type', __( 'Template Type', 'open-builder' ), [ $this, 'render_type_box' ], Post_Types::CPT_TEMPLATE, 'side', 'high' );
-		add_meta_box( 'openb-template-conditions', __( 'Display Conditions', 'open-builder' ), [ $this, 'render_conditions_box' ], Post_Types::CPT_TEMPLATE, 'normal', 'high' );
+		add_meta_box( 'wpstart-template-type', __( 'Template Type', 'wp-start-builder' ), [ $this, 'render_type_box' ], Post_Types::CPT_TEMPLATE, 'side', 'high' );
+		add_meta_box( 'wpstart-template-conditions', __( 'Display Conditions', 'wp-start-builder' ), [ $this, 'render_conditions_box' ], Post_Types::CPT_TEMPLATE, 'normal', 'high' );
 	}
 
 	public function render_type_box( \WP_Post $post ): void {
-		wp_nonce_field( 'openb_template_meta', 'openb_template_nonce' );
+		wp_nonce_field( 'wpstart_builder_template_meta', 'wpstart_builder_template_nonce' );
 		$current = get_post_meta( $post->ID, self::META_TYPE, true ) ?: 'single';
-		echo '<select name="openb_template_type" style="width:100%">';
+		echo '<select name="wpstart_builder_template_type" style="width:100%">';
 		foreach ( self::types() as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $current, $key, false ), esc_html( $label ) );
 		}
 		echo '</select>';
-		echo '<p class="description">' . esc_html__( 'Choose what this template represents, then set where it appears below.', 'open-builder' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Choose what this template represents, then set where it appears below.', 'wp-start-builder' ) . '</p>';
 		printf(
 			'<p><a href="%s" class="button button-primary" style="width:100%%;text-align:center">%s</a></p>',
 			esc_url( Editor::edit_url( $post->ID ) ),
-			esc_html__( 'Edit with Open Builder', 'open-builder' )
+			esc_html__( 'Edit with WP-Start Builder', 'wp-start-builder' )
 		);
 	}
 
@@ -109,7 +109,7 @@ class Theme_Builder {
 	 * Render the include/exclude display-conditions UI (table + add/remove JS).
 	 * Shared by the template and popup edit screens. The caller is responsible
 	 * for the surrounding metabox and its nonce; this only emits the rows for the
-	 * `openb_conditions[]` field, read back by save_conditions_from_post().
+	 * `wpstart_builder_conditions[]` field, read back by save_conditions_from_post().
 	 */
 	public static function render_conditions_ui( int $post_id ): void {
 		$conditions = self::get_conditions( $post_id );
@@ -118,31 +118,31 @@ class Theme_Builder {
 		}
 		$rules = self::rule_choices();
 		?>
-		<div id="openb-conditions">
-			<p class="description"><?php esc_html_e( 'Include rules add this template to matching pages; exclude rules remove it. The most specific matching template wins.', 'open-builder' ); ?></p>
+		<div id="wpstart-conditions">
+			<p class="description"><?php esc_html_e( 'Include rules add this template to matching pages; exclude rules remove it. The most specific matching template wins.', 'wp-start-builder' ); ?></p>
 			<table class="widefat" style="margin-top:8px">
-				<tbody id="openb-conditions-rows">
+				<tbody id="wpstart-conditions-rows">
 				<?php foreach ( $conditions as $i => $cond ) : ?>
-					<tr class="openb-condition-row">
+					<tr class="wpstart-condition-row">
 						<td style="width:120px">
-							<select name="openb_conditions[<?php echo (int) $i; ?>][relation]">
-								<option value="include" <?php selected( $cond['relation'], 'include' ); ?>><?php esc_html_e( 'Include', 'open-builder' ); ?></option>
-								<option value="exclude" <?php selected( $cond['relation'], 'exclude' ); ?>><?php esc_html_e( 'Exclude', 'open-builder' ); ?></option>
+							<select name="wpstart_builder_conditions[<?php echo (int) $i; ?>][relation]">
+								<option value="include" <?php selected( $cond['relation'], 'include' ); ?>><?php esc_html_e( 'Include', 'wp-start-builder' ); ?></option>
+								<option value="exclude" <?php selected( $cond['relation'], 'exclude' ); ?>><?php esc_html_e( 'Exclude', 'wp-start-builder' ); ?></option>
 							</select>
 						</td>
 						<td>
-							<select name="openb_conditions[<?php echo (int) $i; ?>][rule]" style="min-width:260px">
+							<select name="wpstart_builder_conditions[<?php echo (int) $i; ?>][rule]" style="min-width:260px">
 								<?php foreach ( $rules as $val => $label ) : ?>
 									<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $cond['rule'], $val ); ?>><?php echo esc_html( $label ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</td>
-						<td style="width:60px"><button type="button" class="button openb-remove-cond">&times;</button></td>
+						<td style="width:60px"><button type="button" class="button wpstart-remove-cond">&times;</button></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
 			</table>
-			<p><button type="button" class="button" id="openb-add-cond"><?php esc_html_e( '+ Add Condition', 'open-builder' ); ?></button></p>
+			<p><button type="button" class="button" id="wpstart-add-cond"><?php esc_html_e( '+ Add Condition', 'wp-start-builder' ); ?></button></p>
 		</div>
 		<script>
 		(function(){
@@ -150,7 +150,7 @@ class Theme_Builder {
 			var rules = <?php echo wp_json_encode( $rules ); ?>;
 			function ruleSelect(idx){
 				var sel = document.createElement('select');
-				sel.name = 'openb_conditions['+idx+'][rule]';
+				sel.name = 'wpstart_builder_conditions['+idx+'][rule]';
 				sel.style.minWidth = '260px';
 				Object.keys(rules).forEach(function(k){
 					var o = document.createElement('option');
@@ -160,18 +160,18 @@ class Theme_Builder {
 				});
 				return sel;
 			}
-			document.getElementById('openb-add-cond').addEventListener('click', function(){
+			document.getElementById('wpstart-add-cond').addEventListener('click', function(){
 				var tr = document.createElement('tr');
-				tr.className = 'openb-condition-row';
-				tr.innerHTML = '<td><select name="openb_conditions['+idx+'][relation]"><option value="include"><?php echo esc_js( __( 'Include', 'open-builder' ) ); ?></option><option value="exclude"><?php echo esc_js( __( 'Exclude', 'open-builder' ) ); ?></option></select></td>'+
-					'<td class="openb-rule-cell"></td>'+
-					'<td><button type="button" class="button openb-remove-cond">&times;</button></td>';
-				tr.querySelector('.openb-rule-cell').appendChild(ruleSelect(idx));
-				document.getElementById('openb-conditions-rows').appendChild(tr);
+				tr.className = 'wpstart-condition-row';
+				tr.innerHTML = '<td><select name="wpstart_builder_conditions['+idx+'][relation]"><option value="include"><?php echo esc_js( __( 'Include', 'wp-start-builder' ) ); ?></option><option value="exclude"><?php echo esc_js( __( 'Exclude', 'wp-start-builder' ) ); ?></option></select></td>'+
+					'<td class="wpstart-rule-cell"></td>'+
+					'<td><button type="button" class="button wpstart-remove-cond">&times;</button></td>';
+				tr.querySelector('.wpstart-rule-cell').appendChild(ruleSelect(idx));
+				document.getElementById('wpstart-conditions-rows').appendChild(tr);
 				idx++;
 			});
-			document.getElementById('openb-conditions').addEventListener('click', function(e){
-				if (e.target.classList.contains('openb-remove-cond')) {
+			document.getElementById('wpstart-conditions').addEventListener('click', function(e){
+				if (e.target.classList.contains('wpstart-remove-cond')) {
 					var row = e.target.closest('tr');
 					if (row) row.parentNode.removeChild(row);
 				}
@@ -184,17 +184,17 @@ class Theme_Builder {
 	/** Available display-condition rules. */
 	public static function rule_choices(): array {
 		$choices = [
-			'entire_site' => __( 'Entire Site', 'open-builder' ),
-			'front_page'  => __( 'Front Page', 'open-builder' ),
-			'home'        => __( 'Blog Index', 'open-builder' ),
-			'is_404'      => __( '404 Page', 'open-builder' ),
-			'is_search'   => __( 'Search Results', 'open-builder' ),
-			'any_archive' => __( 'Any Archive', 'open-builder' ),
-			'any_single'  => __( 'Any Singular', 'open-builder' ),
+			'entire_site' => __( 'Entire Site', 'wp-start-builder' ),
+			'front_page'  => __( 'Front Page', 'wp-start-builder' ),
+			'home'        => __( 'Blog Index', 'wp-start-builder' ),
+			'is_404'      => __( '404 Page', 'wp-start-builder' ),
+			'is_search'   => __( 'Search Results', 'wp-start-builder' ),
+			'any_archive' => __( 'Any Archive', 'wp-start-builder' ),
+			'any_single'  => __( 'Any Singular', 'wp-start-builder' ),
 		];
 		foreach ( get_post_types( [ 'public' => true ], 'objects' ) as $pt ) {
-			$choices[ 'singular:' . $pt->name ] = sprintf( /* translators: %s: post type label */ __( 'Singular: %s', 'open-builder' ), $pt->labels->singular_name );
-			$choices[ 'archive:' . $pt->name ]  = sprintf( /* translators: %s: post type label */ __( 'Archive: %s', 'open-builder' ), $pt->labels->name );
+			$choices[ 'singular:' . $pt->name ] = sprintf( /* translators: %s: post type label */ __( 'Singular: %s', 'wp-start-builder' ), $pt->labels->singular_name );
+			$choices[ 'archive:' . $pt->name ]  = sprintf( /* translators: %s: post type label */ __( 'Archive: %s', 'wp-start-builder' ), $pt->labels->name );
 		}
 
 		// Individual pages/posts so a template can target one specific page.
@@ -222,10 +222,10 @@ class Theme_Builder {
 				$title = get_the_title( $p );
 				if ( '' === $title ) {
 					/* translators: %d: post ID */
-					$title = sprintf( __( '(no title) #%d', 'open-builder' ), $p->ID );
+					$title = sprintf( __( '(no title) #%d', 'wp-start-builder' ), $p->ID );
 				}
 				/* translators: 1: post type label, 2: post title */
-				$out[ (int) $p->ID ] = sprintf( __( '%1$s: %2$s', 'open-builder' ), $type_label, $title );
+				$out[ (int) $p->ID ] = sprintf( __( '%1$s: %2$s', 'wp-start-builder' ), $type_label, $title );
 			}
 		};
 
@@ -254,7 +254,7 @@ class Theme_Builder {
 	}
 
 	public function save( int $post_id, \WP_Post $post ): void {
-		if ( ! isset( $_POST['openb_template_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['openb_template_nonce'] ) ), 'openb_template_meta' ) ) {
+		if ( ! isset( $_POST['wpstart_builder_template_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wpstart_builder_template_nonce'] ) ), 'wpstart_builder_template_meta' ) ) {
 			return;
 		}
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
@@ -264,7 +264,7 @@ class Theme_Builder {
 			return;
 		}
 
-		$type = isset( $_POST['openb_template_type'] ) ? sanitize_key( wp_unslash( $_POST['openb_template_type'] ) ) : 'single';
+		$type = isset( $_POST['wpstart_builder_template_type'] ) ? sanitize_key( wp_unslash( $_POST['wpstart_builder_template_type'] ) ) : 'single';
 		if ( ! array_key_exists( $type, self::types() ) ) {
 			$type = 'single';
 		}
@@ -274,14 +274,14 @@ class Theme_Builder {
 	}
 
 	/**
-	 * Read, sanitize and store the `openb_conditions[]` POST field. Shared by the
+	 * Read, sanitize and store the `wpstart_builder_conditions[]` POST field. Shared by the
 	 * template and popup save handlers (each guards its own nonce/cap first).
 	 */
 	public static function save_conditions_from_post( int $post_id ): void {
 		$conditions  = [];
 		$valid_rules = array_keys( self::rule_choices() );
-		if ( ! empty( $_POST['openb_conditions'] ) && is_array( $_POST['openb_conditions'] ) ) {
-			foreach ( wp_unslash( $_POST['openb_conditions'] ) as $cond ) {
+		if ( ! empty( $_POST['wpstart_builder_conditions'] ) && is_array( $_POST['wpstart_builder_conditions'] ) ) {
+			foreach ( wp_unslash( $_POST['wpstart_builder_conditions'] ) as $cond ) {
 				if ( ! is_array( $cond ) ) {
 					continue;
 				}
@@ -458,14 +458,14 @@ class Theme_Builder {
 	}
 
 	/**
-	 * Whether Open Builder should control (take over) the document for this
+	 * Whether WP-Start Builder should control (take over) the document for this
 	 * request. Conservative by design so the plugin never alters a page it didn't
 	 * build:
-	 *   - a singular page is owned only if it was built with Open Builder;
+	 *   - a singular page is owned only if it was built with WP-Start Builder;
 	 *   - an archive/search/404 is owned only if a matching body template exists;
 	 *   - otherwise it's owned only when the site-wide option is explicitly on
 	 *     (and a header/footer/body template applies).
-	 * This is what lets Open Builder coexist with Elementor/other builders: pages
+	 * This is what lets WP-Start Builder coexist with Elementor/other builders: pages
 	 * you build elsewhere are left completely untouched.
 	 */
 	public function owns_request(): bool {
@@ -476,7 +476,7 @@ class Theme_Builder {
 		if ( is_singular() ) {
 			$qid = (int) get_queried_object_id();
 			if ( $qid && Post_Types::is_enabled( $qid ) ) {
-				return true; // Built with Open Builder.
+				return true; // Built with WP-Start Builder.
 			}
 		} else {
 			$body_type = $this->body_type_for_request();
@@ -498,12 +498,12 @@ class Theme_Builder {
 	}
 
 	/**
-	 * Take over the theme output with our canvas when Open Builder owns this
+	 * Take over the theme output with our canvas when WP-Start Builder owns this
 	 * request and a header, footer or body template applies.
 	 */
 	public function maybe_take_over( string $template ): string {
 		if ( ! $this->owns_request() ) {
-			return $template; // Never touch a page Open Builder didn't build.
+			return $template; // Never touch a page WP-Start Builder didn't build.
 		}
 
 		$header = $this->resolve( 'header' );
@@ -512,20 +512,20 @@ class Theme_Builder {
 		$body = $body_type ? $this->resolve( $body_type ) : 0;
 
 		if ( ! $header && ! $footer && ! $body ) {
-			// Owned (an Open Builder page) but no chrome templates apply — let the
+			// Owned (an WP-Start Builder page) but no chrome templates apply — let the
 			// theme render its header/footer; the_content filter renders our tree.
 			return $template;
 		}
 
 		// Stash for the canvas template.
-		$GLOBALS['openb_tb'] = [
+		$GLOBALS['wpstart_builder_tb'] = [
 			'header'    => $header,
 			'footer'    => $footer,
 			'body'      => $body,
 			'body_type' => $body_type,
 		];
 
-		return OPENB_DIR . 'templates/canvas.php';
+		return WPSTART_BUILDER_DIR . 'templates/canvas.php';
 	}
 
 	/** Whether the canvas takeover (and thus its assets) applies to this request. */
@@ -556,6 +556,6 @@ class Theme_Builder {
 		}
 		$html = $plugin->renderer->render_tree( $tree );
 		// CSS is compiled from sanitized values only.
-		return sprintf( "<style id=\"openb-tpl-%d\">%s</style>", (int) $template_id, $css ) . $html;
+		return sprintf( "<style id=\"wpstart-tpl-%d\">%s</style>", (int) $template_id, $css ) . $html;
 	}
 }

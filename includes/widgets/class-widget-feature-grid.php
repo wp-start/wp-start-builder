@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Feature_Grid extends Abstract_Widget {
 
 	public function type(): string { return 'feature_grid'; }
-	public function title(): string { return __( 'Feature Grid', 'open-builder' ); }
+	public function title(): string { return __( 'Feature Grid', 'wp-start-builder' ); }
 	public function category(): string { return 'Basic'; }
 	public function icon(): string { return 'grid'; }
 
@@ -20,7 +20,7 @@ class Widget_Feature_Grid extends Abstract_Widget {
 		return [
 			'features' => [
 				'type'   => 'repeater',
-				'label'  => __( 'Features', 'open-builder' ),
+				'label'  => __( 'Features', 'wp-start-builder' ),
 				'fields' => [
 					'icon'  => [ 'type' => 'icon', 'label' => 'Icon', 'choices' => array_keys( Widget_Icon::set() ), 'default' => 'check' ],
 					'title' => [ 'type' => 'text', 'label' => 'Title', 'default' => 'Feature' ],
@@ -37,22 +37,22 @@ class Widget_Feature_Grid extends Abstract_Widget {
 			],
 			'columns' => [
 				'type'    => 'select',
-				'label'   => __( 'Columns', 'open-builder' ),
+				'label'   => __( 'Columns', 'wp-start-builder' ),
 				'choices' => [ '2' => '2', '3' => '3', '4' => '4' ],
 				'default' => '4',
 				'group'   => 'content',
 			],
 			'align' => [
 				'type'    => 'select',
-				'label'   => __( 'Alignment', 'open-builder' ),
+				'label'   => __( 'Alignment', 'wp-start-builder' ),
 				'choices' => [ 'center' => 'Center', 'left' => 'Left' ],
 				'default' => 'center',
 				'group'   => 'content',
 			],
 			'color' => [
 				'type'    => 'color',
-				'label'   => __( 'Icon Color', 'open-builder' ),
-				'default' => 'var(--ob-color-primary)',
+				'label'   => __( 'Icon Color', 'wp-start-builder' ),
+				'default' => 'var(--wpsb-color-primary)',
 				'group'   => 'content',
 			],
 		];
@@ -66,7 +66,7 @@ class Widget_Feature_Grid extends Abstract_Widget {
 		$set      = Widget_Icon::set();
 
 		if ( empty( $features ) ) {
-			return '<div class="ob-image__placeholder">' . esc_html__( 'Add features in the settings panel.', 'open-builder' ) . '</div>';
+			return '<div class="wpsb-image__placeholder">' . esc_html__( 'Add features in the settings panel.', 'wp-start-builder' ) . '</div>';
 		}
 
 		$cells = '';
@@ -78,7 +78,7 @@ class Widget_Feature_Grid extends Abstract_Widget {
 			$link  = (string) ( $f['link'] ?? '' );
 
 			$svg = sprintf(
-				'<svg class="ob-fgrid__icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>',
+				'<svg class="wpsb-fgrid__icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>',
 				esc_attr( $color ),
 				$path
 			);
@@ -87,7 +87,7 @@ class Widget_Feature_Grid extends Abstract_Widget {
 				: $title;
 
 			$cells .= sprintf(
-				'<div class="ob-fgrid__cell">%s<h3 class="ob-fgrid__title">%s</h3><p class="ob-fgrid__text">%s</p></div>',
+				'<div class="wpsb-fgrid__cell">%s<h3 class="wpsb-fgrid__title">%s</h3><p class="wpsb-fgrid__text">%s</p></div>',
 				$svg,
 				$title_html,
 				$text
@@ -95,7 +95,7 @@ class Widget_Feature_Grid extends Abstract_Widget {
 		}
 
 		return sprintf(
-			'<div class="ob-fgrid ob-fgrid--%1$s" style="--ob-fgrid-cols:%2$d">%3$s</div>',
+			'<div class="wpsb-fgrid wpsb-fgrid--%1$s" style="--wpsb-fgrid-cols:%2$d">%3$s</div>',
 			esc_attr( $align ),
 			$columns,
 			$cells

@@ -1,17 +1,17 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Nav_Menu extends Abstract_Widget {
 
 	public function type(): string { return 'nav_menu'; }
-	public function title(): string { return __( 'Nav Menu', 'open-builder' ); }
+	public function title(): string { return __( 'Nav Menu', 'wp-start-builder' ); }
 	public function category(): string { return 'Dynamic'; }
 	public function icon(): string { return 'columns'; }
 
 	public function controls(): array {
-		$menus = [ '' => __( '— Select —', 'open-builder' ) ];
+		$menus = [ '' => __( '— Select —', 'wp-start-builder' ) ];
 		if ( function_exists( 'wp_get_nav_menus' ) ) {
 			foreach ( wp_get_nav_menus() as $menu ) {
 				$menus[ (string) $menu->term_id ] = $menu->name;
@@ -20,14 +20,14 @@ class Widget_Nav_Menu extends Abstract_Widget {
 		return [
 			'menu' => [
 				'type'    => 'select',
-				'label'   => __( 'Menu', 'open-builder' ),
+				'label'   => __( 'Menu', 'wp-start-builder' ),
 				'choices' => $menus,
 				'default' => '',
 				'group'   => 'content',
 			],
 			'layout' => [
 				'type'    => 'select',
-				'label'   => __( 'Layout', 'open-builder' ),
+				'label'   => __( 'Layout', 'wp-start-builder' ),
 				'choices' => [ 'horizontal' => 'Horizontal', 'vertical' => 'Vertical' ],
 				'default' => 'horizontal',
 				'group'   => 'content',
@@ -41,7 +41,7 @@ class Widget_Nav_Menu extends Abstract_Widget {
 
 		if ( ! $menu_id ) {
 			if ( Render_Context::is_editor() ) {
-				return '<nav class="ob-nav ob-nav--' . $layout . ' ob-dynamic"><ul><li><a href="#">Menu Item</a></li><li><a href="#">Menu Item</a></li><li><a href="#">Menu Item</a></li></ul></nav>';
+				return '<nav class="wpsb-nav wpsb-nav--' . $layout . ' wpsb-dynamic"><ul><li><a href="#">Menu Item</a></li><li><a href="#">Menu Item</a></li><li><a href="#">Menu Item</a></li></ul></nav>';
 			}
 			return '';
 		}
@@ -49,8 +49,8 @@ class Widget_Nav_Menu extends Abstract_Widget {
 		$menu = wp_nav_menu( [
 			'menu'        => $menu_id,
 			'container'   => 'nav',
-			'container_class' => 'ob-nav ob-nav--' . $layout,
-			'menu_class'  => 'ob-nav__list',
+			'container_class' => 'wpsb-nav wpsb-nav--' . $layout,
+			'menu_class'  => 'wpsb-nav__list',
 			'echo'        => false,
 			'fallback_cb' => false,
 			'depth'       => 2,

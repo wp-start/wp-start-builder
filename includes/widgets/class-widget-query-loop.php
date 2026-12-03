@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Query_Loop extends Abstract_Widget {
 
 	public function type(): string { return 'query_loop'; }
-	public function title(): string { return __( 'Query Loop', 'open-builder' ); }
+	public function title(): string { return __( 'Query Loop', 'wp-start-builder' ); }
 	public function category(): string { return 'Dynamic'; }
 	public function icon(): string { return 'columns'; }
 	public function is_container(): bool { return true; }
@@ -31,10 +31,10 @@ class Widget_Query_Loop extends Abstract_Widget {
 			$post_types[ $pt->name ] = $pt->labels->singular_name;
 		}
 		if ( empty( $post_types ) ) {
-			$post_types = [ 'post' => __( 'Post', 'open-builder' ) ];
+			$post_types = [ 'post' => __( 'Post', 'wp-start-builder' ) ];
 		}
 
-		$taxonomies = [ '' => __( '— None —', 'open-builder' ) ];
+		$taxonomies = [ '' => __( '— None —', 'wp-start-builder' ) ];
 		foreach ( get_taxonomies( [ 'public' => true ], 'objects' ) as $tx ) {
 			$taxonomies[ $tx->name ] = $tx->labels->singular_name;
 		}
@@ -42,70 +42,70 @@ class Widget_Query_Loop extends Abstract_Widget {
 		return [
 			'post_type' => [
 				'type'    => 'select',
-				'label'   => __( 'Post type', 'open-builder' ),
+				'label'   => __( 'Post type', 'wp-start-builder' ),
 				'choices' => $post_types,
 				'default' => array_key_exists( 'post', $post_types ) ? 'post' : (string) array_key_first( $post_types ),
 				'group'   => 'content',
 			],
 			'per_page' => [
 				'type'    => 'number',
-				'label'   => __( 'Number of items', 'open-builder' ),
+				'label'   => __( 'Number of items', 'wp-start-builder' ),
 				'default' => 6,
 				'group'   => 'content',
 			],
 			'columns' => [
 				'type'    => 'select',
-				'label'   => __( 'Columns', 'open-builder' ),
+				'label'   => __( 'Columns', 'wp-start-builder' ),
 				'choices' => [ '1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6' ],
 				'default' => '3',
 				'group'   => 'content',
 			],
 			'orderby' => [
 				'type'    => 'select',
-				'label'   => __( 'Order by', 'open-builder' ),
+				'label'   => __( 'Order by', 'wp-start-builder' ),
 				'choices' => [
-					'date'       => __( 'Date', 'open-builder' ),
-					'title'      => __( 'Title', 'open-builder' ),
-					'menu_order' => __( 'Menu order', 'open-builder' ),
-					'modified'   => __( 'Last modified', 'open-builder' ),
-					'rand'       => __( 'Random', 'open-builder' ),
+					'date'       => __( 'Date', 'wp-start-builder' ),
+					'title'      => __( 'Title', 'wp-start-builder' ),
+					'menu_order' => __( 'Menu order', 'wp-start-builder' ),
+					'modified'   => __( 'Last modified', 'wp-start-builder' ),
+					'rand'       => __( 'Random', 'wp-start-builder' ),
 				],
 				'default' => 'date',
 				'group'   => 'content',
 			],
 			'order' => [
 				'type'    => 'select',
-				'label'   => __( 'Order', 'open-builder' ),
-				'choices' => [ 'DESC' => __( 'Descending', 'open-builder' ), 'ASC' => __( 'Ascending', 'open-builder' ) ],
+				'label'   => __( 'Order', 'wp-start-builder' ),
+				'choices' => [ 'DESC' => __( 'Descending', 'wp-start-builder' ), 'ASC' => __( 'Ascending', 'wp-start-builder' ) ],
 				'default' => 'DESC',
 				'group'   => 'content',
 			],
 			'taxonomy' => [
 				'type'    => 'select',
-				'label'   => __( 'Filter by taxonomy', 'open-builder' ),
+				'label'   => __( 'Filter by taxonomy', 'wp-start-builder' ),
 				'choices' => $taxonomies,
 				'default' => '',
 				'group'   => 'content',
 			],
 			'term' => [
 				'type'    => 'text',
-				'label'   => __( 'Term slug', 'open-builder' ),
+				'label'   => __( 'Term slug', 'wp-start-builder' ),
 				'default' => '',
 				'group'   => 'content',
-				'hint'    => __( 'Optional: limit to this term slug of the taxonomy above (e.g. "news").', 'open-builder' ),
+				'hint'    => __( 'Optional: limit to this term slug of the taxonomy above (e.g. "news").', 'wp-start-builder' ),
 			],
 			'offset' => [
 				'type'    => 'number',
-				'label'   => __( 'Skip first N (offset)', 'open-builder' ),
+				'label'   => __( 'Skip first N (offset)', 'wp-start-builder' ),
 				'default' => 0,
 				'group'   => 'content',
 			],
 			'pagination' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Show pagination', 'open-builder' ),
+				'label'   => __( 'Show pagination', 'wp-start-builder' ),
 				'default' => false,
 				'group'   => 'content',
-				'hint'    => __( 'Adds page links below the loop. Use one paginated loop per page.', 'open-builder' ),
+				'hint'    => __( 'Adds page links below the loop. Use one paginated loop per page.', 'wp-start-builder' ),
 			],
 		];
 	}
@@ -163,6 +163,6 @@ class Widget_Query_Loop extends Abstract_Widget {
 			return '';
 		}
 
-		return sprintf( '<div class="ob-loop ob-loop--cols-%d">%s</div>', $cols, $inner_html );
+		return sprintf( '<div class="wpsb-loop wpsb-loop--cols-%d">%s</div>', $cols, $inner_html );
 	}
 }

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,10 +25,10 @@ class Widgets {
 			return;
 		}
 
-		require_once OPENB_DIR . 'includes/widgets/interface-widget.php';
-		require_once OPENB_DIR . 'includes/widgets/abstract-widget.php';
+		require_once WPSTART_BUILDER_DIR . 'includes/widgets/interface-widget.php';
+		require_once WPSTART_BUILDER_DIR . 'includes/widgets/abstract-widget.php';
 
-		$dir = OPENB_DIR . 'includes/widgets/';
+		$dir = WPSTART_BUILDER_DIR . 'includes/widgets/';
 		$files = [
 			'class-widget-section.php',
 			'class-widget-columns.php',
@@ -114,7 +114,7 @@ class Widgets {
 		}
 
 		/** Allow add-ons to register custom widgets. */
-		do_action( 'open_builder_register_widgets', $this );
+		do_action( 'wpstart_builder_register_widgets', $this );
 	}
 
 	public function register( Widget_Interface $widget ): void {

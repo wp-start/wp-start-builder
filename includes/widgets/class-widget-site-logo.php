@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Site_Logo extends Abstract_Widget {
 
 	public function type(): string { return 'site_logo'; }
-	public function title(): string { return __( 'Site Logo', 'open-builder' ); }
+	public function title(): string { return __( 'Site Logo', 'wp-start-builder' ); }
 	public function category(): string { return 'Dynamic'; }
 	public function icon(): string { return 'image'; }
 
@@ -14,20 +14,20 @@ class Widget_Site_Logo extends Abstract_Widget {
 		return [
 			'source' => [
 				'type'    => 'select',
-				'label'   => __( 'Source', 'open-builder' ),
+				'label'   => __( 'Source', 'wp-start-builder' ),
 				'choices' => [ 'site' => 'Site Logo / Title', 'custom' => 'Custom Image' ],
 				'default' => 'site',
 				'group'   => 'content',
 			],
 			'image' => [
 				'type'    => 'image',
-				'label'   => __( 'Custom Image', 'open-builder' ),
+				'label'   => __( 'Custom Image', 'wp-start-builder' ),
 				'default' => [ 'id' => 0, 'url' => '' ],
 				'group'   => 'content',
 			],
 			'width' => [
 				'type'    => 'text',
-				'label'   => __( 'Max Width', 'open-builder' ),
+				'label'   => __( 'Max Width', 'wp-start-builder' ),
 				'default' => '160px',
 				'group'   => 'content',
 			],
@@ -50,16 +50,16 @@ class Widget_Site_Logo extends Abstract_Widget {
 			} else {
 				$logo = esc_html( get_bloginfo( 'name' ) );
 			}
-			return sprintf( '<a class="ob-logo" href="%s">%s</a>', $home, $logo );
+			return sprintf( '<a class="wpsb-logo" href="%s">%s</a>', $home, $logo );
 		}
 
 		// Use the theme's custom logo if set, otherwise the site title.
 		$custom_logo_id = get_theme_mod( 'custom_logo' );
 		if ( $custom_logo_id ) {
 			$logo = wp_get_attachment_image( $custom_logo_id, 'medium', false, [ 'style' => $style, 'alt' => get_bloginfo( 'name' ) ] );
-			return sprintf( '<a class="ob-logo" href="%s">%s</a>', $home, $logo );
+			return sprintf( '<a class="wpsb-logo" href="%s">%s</a>', $home, $logo );
 		}
 
-		return sprintf( '<a class="ob-logo ob-logo--text" href="%s">%s</a>', $home, esc_html( get_bloginfo( 'name' ) ) );
+		return sprintf( '<a class="wpsb-logo wpsb-logo--text" href="%s">%s</a>', $home, esc_html( get_bloginfo( 'name' ) ) );
 	}
 }

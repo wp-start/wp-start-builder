@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,22 +23,22 @@ class Dynamic_Tags {
 	 */
 	public static function sources(): array {
 		$sources = [
-			'post_title'     => [ 'label' => __( 'Post Title', 'open-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
-			'post_excerpt'   => [ 'label' => __( 'Post Excerpt', 'open-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
-			'post_content'   => [ 'label' => __( 'Post Content', 'open-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
-			'post_date'      => [ 'label' => __( 'Post Date', 'open-builder' ),         'text' => true,  'image' => false, 'needs_key' => false ],
-			'post_permalink' => [ 'label' => __( 'Post URL', 'open-builder' ),          'text' => true,  'image' => false, 'needs_key' => false ],
-			'featured_image' => [ 'label' => __( 'Featured Image', 'open-builder' ),    'text' => true,  'image' => true,  'needs_key' => false ],
-			'author_name'    => [ 'label' => __( 'Author Name', 'open-builder' ),       'text' => true,  'image' => false, 'needs_key' => false ],
-			'author_url'     => [ 'label' => __( 'Author URL', 'open-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
-			'site_title'     => [ 'label' => __( 'Site Title', 'open-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
-			'site_tagline'   => [ 'label' => __( 'Site Tagline', 'open-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
-			'site_url'       => [ 'label' => __( 'Site URL', 'open-builder' ),          'text' => true,  'image' => false, 'needs_key' => false ],
-			'current_year'   => [ 'label' => __( 'Current Year', 'open-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
-			'post_meta'      => [ 'label' => __( 'Custom Field (post meta)', 'open-builder' ), 'text' => true, 'image' => true, 'needs_key' => true ],
+			'post_title'     => [ 'label' => __( 'Post Title', 'wp-start-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
+			'post_excerpt'   => [ 'label' => __( 'Post Excerpt', 'wp-start-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
+			'post_content'   => [ 'label' => __( 'Post Content', 'wp-start-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
+			'post_date'      => [ 'label' => __( 'Post Date', 'wp-start-builder' ),         'text' => true,  'image' => false, 'needs_key' => false ],
+			'post_permalink' => [ 'label' => __( 'Post URL', 'wp-start-builder' ),          'text' => true,  'image' => false, 'needs_key' => false ],
+			'featured_image' => [ 'label' => __( 'Featured Image', 'wp-start-builder' ),    'text' => true,  'image' => true,  'needs_key' => false ],
+			'author_name'    => [ 'label' => __( 'Author Name', 'wp-start-builder' ),       'text' => true,  'image' => false, 'needs_key' => false ],
+			'author_url'     => [ 'label' => __( 'Author URL', 'wp-start-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
+			'site_title'     => [ 'label' => __( 'Site Title', 'wp-start-builder' ),        'text' => true,  'image' => false, 'needs_key' => false ],
+			'site_tagline'   => [ 'label' => __( 'Site Tagline', 'wp-start-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
+			'site_url'       => [ 'label' => __( 'Site URL', 'wp-start-builder' ),          'text' => true,  'image' => false, 'needs_key' => false ],
+			'current_year'   => [ 'label' => __( 'Current Year', 'wp-start-builder' ),      'text' => true,  'image' => false, 'needs_key' => false ],
+			'post_meta'      => [ 'label' => __( 'Custom Field (post meta)', 'wp-start-builder' ), 'text' => true, 'image' => true, 'needs_key' => true ],
 		];
 		if ( function_exists( 'get_field' ) ) {
-			$sources['acf'] = [ 'label' => __( 'ACF Field', 'open-builder' ), 'text' => true, 'image' => true, 'needs_key' => true ];
+			$sources['acf'] = [ 'label' => __( 'ACF Field', 'wp-start-builder' ), 'text' => true, 'image' => true, 'needs_key' => true ];
 		}
 		return $sources;
 	}
@@ -89,6 +89,12 @@ class Dynamic_Tags {
 			$content[ $field ] = $is_image
 				? self::resolve_image( $binding, $post_id )
 				: self::resolve_text( $binding, $post_id );
+
+			// Values from post meta / ACF may be written by lower-privileged
+			// users: markup-carrying controls never receive them unfiltered.
+			if ( in_array( $controls[ $field ]['type'] ?? 'text', [ 'html', 'richtext' ], true ) ) {
+				$content[ $field ] = wp_kses_post( (string) $content[ $field ] );
+			}
 		}
 		return $content;
 	}

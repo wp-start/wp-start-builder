@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Video extends Abstract_Widget {
 
 	public function type(): string { return 'video'; }
-	public function title(): string { return __( 'Video', 'open-builder' ); }
+	public function title(): string { return __( 'Video', 'wp-start-builder' ); }
 	public function category(): string { return 'Media'; }
 	public function icon(): string { return 'play'; }
 
@@ -19,27 +19,27 @@ class Widget_Video extends Abstract_Widget {
 		return [
 			'source' => [
 				'type'    => 'select',
-				'label'   => __( 'Source', 'open-builder' ),
+				'label'   => __( 'Source', 'wp-start-builder' ),
 				'choices' => [ 'youtube' => 'YouTube', 'vimeo' => 'Vimeo', 'file' => 'Self-hosted (MP4)' ],
 				'default' => 'youtube',
 				'group'   => 'content',
 			],
 			'url' => [
 				'type'    => 'url',
-				'label'   => __( 'Video URL', 'open-builder' ),
+				'label'   => __( 'Video URL', 'wp-start-builder' ),
 				'default' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
 				'group'   => 'content',
 			],
 			'ratio' => [
 				'type'    => 'select',
-				'label'   => __( 'Aspect Ratio', 'open-builder' ),
+				'label'   => __( 'Aspect Ratio', 'wp-start-builder' ),
 				'choices' => [ '16-9' => '16:9', '4-3' => '4:3', '1-1' => '1:1', '21-9' => '21:9' ],
 				'default' => '16-9',
 				'group'   => 'content',
 			],
 			'autoplay' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Autoplay (muted)', 'open-builder' ),
+				'label'   => __( 'Autoplay (muted)', 'wp-start-builder' ),
 				'default' => false,
 				'group'   => 'content',
 			],
@@ -52,30 +52,30 @@ class Widget_Video extends Abstract_Widget {
 		$ratio  = in_array( $content['ratio'] ?? '16-9', [ '16-9', '4-3', '1-1', '21-9' ], true ) ? $content['ratio'] : '16-9';
 		$auto   = ! empty( $content['autoplay'] );
 
-		$wrap_open  = sprintf( '<div class="ob-video ob-video--%s">', esc_attr( $ratio ) );
+		$wrap_open  = sprintf( '<div class="wpsb-video wpsb-video--%s">', esc_attr( $ratio ) );
 		$wrap_close = '</div>';
 
 		if ( 'file' === $source ) {
 			if ( '' === $url ) {
-				return $wrap_open . '<div class="ob-video__placeholder">' . esc_html__( 'Add a video URL', 'open-builder' ) . '</div>' . $wrap_close;
+				return $wrap_open . '<div class="wpsb-video__placeholder">' . esc_html__( 'Add a video URL', 'wp-start-builder' ) . '</div>' . $wrap_close;
 			}
 			$attrs = 'controls playsinline';
 			if ( $auto ) {
 				$attrs .= ' autoplay muted loop';
 			}
-			return $wrap_open . sprintf( '<video class="ob-video__player" %s src="%s"></video>', $attrs, esc_url( $url ) ) . $wrap_close;
+			return $wrap_open . sprintf( '<video class="wpsb-video__player" %s src="%s"></video>', $attrs, esc_url( $url ) ) . $wrap_close;
 		}
 
 		$embed = $this->embed_url( $source, $url, $auto );
 		if ( '' === $embed ) {
-			return $wrap_open . '<div class="ob-video__placeholder">' . esc_html__( 'Enter a valid video URL', 'open-builder' ) . '</div>' . $wrap_close;
+			return $wrap_open . '<div class="wpsb-video__placeholder">' . esc_html__( 'Enter a valid video URL', 'wp-start-builder' ) . '</div>' . $wrap_close;
 		}
 
 		// Facade: store the embed URL; frontend.js swaps in the iframe on click.
 		return $wrap_open . sprintf(
-			'<button type="button" class="ob-video__facade" data-ob-embed="%s" aria-label="%s"><span class="ob-video__play"></span></button>',
+			'<button type="button" class="wpsb-video__facade" data-wpsb-embed="%s" aria-label="%s"><span class="wpsb-video__play"></span></button>',
 			esc_url( $embed ),
-			esc_attr__( 'Play video', 'open-builder' )
+			esc_attr__( 'Play video', 'wp-start-builder' )
 		) . $wrap_close;
 	}
 

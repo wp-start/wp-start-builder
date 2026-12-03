@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Posts extends Abstract_Widget {
 
 	public function type(): string { return 'posts'; }
-	public function title(): string { return __( 'Posts', 'open-builder' ); }
+	public function title(): string { return __( 'Posts', 'wp-start-builder' ); }
 	public function category(): string { return 'Dynamic'; }
 	public function icon(): string { return 'columns'; }
 
@@ -23,40 +23,40 @@ class Widget_Posts extends Abstract_Widget {
 		return [
 			'source' => [
 				'type'    => 'select',
-				'label'   => __( 'Source', 'open-builder' ),
+				'label'   => __( 'Source', 'wp-start-builder' ),
 				'choices' => [ 'current' => 'Current Query (archive)', 'custom' => 'Custom Query' ],
 				'default' => 'current',
 				'group'   => 'content',
 			],
 			'post_type' => [
 				'type'    => 'select',
-				'label'   => __( 'Post Type', 'open-builder' ),
+				'label'   => __( 'Post Type', 'wp-start-builder' ),
 				'choices' => $types ?: [ 'post' => 'Posts' ],
 				'default' => 'post',
 				'group'   => 'content',
 			],
 			'count' => [
 				'type'    => 'number',
-				'label'   => __( 'Number of Posts', 'open-builder' ),
+				'label'   => __( 'Number of Posts', 'wp-start-builder' ),
 				'default' => 6,
 				'group'   => 'content',
 			],
 			'columns' => [
 				'type'    => 'select',
-				'label'   => __( 'Columns', 'open-builder' ),
+				'label'   => __( 'Columns', 'wp-start-builder' ),
 				'choices' => [ '1' => '1', '2' => '2', '3' => '3', '4' => '4' ],
 				'default' => '3',
 				'group'   => 'content',
 			],
 			'show_excerpt' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Show Excerpt', 'open-builder' ),
+				'label'   => __( 'Show Excerpt', 'wp-start-builder' ),
 				'default' => true,
 				'group'   => 'content',
 			],
 			'show_image' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Show Featured Image', 'open-builder' ),
+				'label'   => __( 'Show Featured Image', 'wp-start-builder' ),
 				'default' => true,
 				'group'   => 'content',
 			],
@@ -83,18 +83,18 @@ class Widget_Posts extends Abstract_Widget {
 		}
 
 		if ( ! $query->have_posts() ) {
-			return '<p class="ob-posts__empty">' . esc_html__( 'No posts found.', 'open-builder' ) . '</p>';
+			return '<p class="wpsb-posts__empty">' . esc_html__( 'No posts found.', 'wp-start-builder' ) . '</p>';
 		}
 
-		$out = sprintf( '<div class="ob-posts ob-posts--cols-%d">', $columns );
+		$out = sprintf( '<div class="wpsb-posts wpsb-posts--cols-%d">', $columns );
 		while ( $query->have_posts() ) {
 			$query->the_post();
 			$thumb = ( $show_image && has_post_thumbnail() )
-				? sprintf( '<a class="ob-posts__thumb" href="%s">%s</a>', esc_url( get_permalink() ), get_the_post_thumbnail( get_the_ID(), 'medium_large', [ 'loading' => 'lazy' ] ) )
+				? sprintf( '<a class="wpsb-posts__thumb" href="%s">%s</a>', esc_url( get_permalink() ), get_the_post_thumbnail( get_the_ID(), 'medium_large', [ 'loading' => 'lazy' ] ) )
 				: '';
-			$excerpt = $show_excerpt ? sprintf( '<div class="ob-posts__excerpt">%s</div>', wp_kses_post( get_the_excerpt() ) ) : '';
+			$excerpt = $show_excerpt ? sprintf( '<div class="wpsb-posts__excerpt">%s</div>', wp_kses_post( get_the_excerpt() ) ) : '';
 			$out .= sprintf(
-				'<article class="ob-posts__item">%s<h3 class="ob-posts__title"><a href="%s">%s</a></h3>%s</article>',
+				'<article class="wpsb-posts__item">%s<h3 class="wpsb-posts__title"><a href="%s">%s</a></h3>%s</article>',
 				$thumb,
 				esc_url( get_permalink() ),
 				esc_html( get_the_title() ),

@@ -1,10 +1,10 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Writes compiled CSS to physical files under uploads/open-builder/ so the
+ * Writes compiled CSS to physical files under uploads/wp-start-builder/ so the
  * browser can cache them, instead of re-parsing an inline <style> on every
  * request. Two kinds of file:
  *
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Css_Store {
 
-	const SUBDIR = 'open-builder';
+	const SUBDIR = 'wp-start-builder';
 
 	/** @var Renderer */
 	private $renderer;
@@ -32,7 +32,7 @@ class Css_Store {
 
 	/** Whether file output is disabled (debug or explicit opt-out). */
 	public static function disabled(): bool {
-		return defined( 'OPENB_INLINE_CSS' ) && OPENB_INLINE_CSS;
+		return defined( 'WPSTART_BUILDER_INLINE_CSS' ) && WPSTART_BUILDER_INLINE_CSS;
 	}
 
 	private function base_dir(): string {
@@ -97,7 +97,7 @@ class Css_Store {
 		if ( ! file_exists( $path ) && ! $this->rebuild_global() ) {
 			return '';
 		}
-		return trailingslashit( $this->base_url() ) . $this->global_filename() . '?ver=' . ( @filemtime( $path ) ?: OPENB_VERSION );
+		return trailingslashit( $this->base_url() ) . $this->global_filename() . '?ver=' . ( @filemtime( $path ) ?: WPSTART_BUILDER_VERSION );
 	}
 
 	/* ------------------------------ Page ------------------------------- */
@@ -139,7 +139,7 @@ class Css_Store {
 				return '';
 			}
 		}
-		return trailingslashit( $this->base_url() ) . $this->page_filename( $post_id ) . '?ver=' . ( @filemtime( $path ) ?: OPENB_VERSION );
+		return trailingslashit( $this->base_url() ) . $this->page_filename( $post_id ) . '?ver=' . ( @filemtime( $path ) ?: WPSTART_BUILDER_VERSION );
 	}
 
 	/** Remove the whole cache directory (used on uninstall / global reset). */

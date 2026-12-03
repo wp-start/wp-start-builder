@@ -1,13 +1,13 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Global / saved block: a reference to a reusable block (an openb_block post,
+ * Global / saved block: a reference to a reusable block (an wpstart_block post,
  * designed with the builder). The same block can be dropped on many pages;
  * editing the block updates it everywhere it appears. The reference itself is
- * not editable inline — you edit the block under Open Builder → Blocks.
+ * not editable inline — you edit the block under WP-Start Builder → Blocks.
  *
  * The referenced block's tree is rendered by the Renderer (which holds a
  * recursion guard); this widget just supplies the block id and wraps the output.
@@ -15,13 +15,13 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Global_Block extends Abstract_Widget {
 
 	public function type(): string { return 'global_block'; }
-	public function title(): string { return __( 'Global Block', 'open-builder' ); }
+	public function title(): string { return __( 'Global Block', 'wp-start-builder' ); }
 	public function category(): string { return 'Advanced'; }
 	public function icon(): string { return 'tabs'; }
 	public function is_container(): bool { return false; }
 
 	public function controls(): array {
-		$choices = [ '' => __( '— Select a block —', 'open-builder' ) ];
+		$choices = [ '' => __( '— Select a block —', 'wp-start-builder' ) ];
 		$blocks  = get_posts( [
 			'post_type'        => Post_Types::CPT_BLOCK,
 			'post_status'      => 'publish',
@@ -37,11 +37,11 @@ class Widget_Global_Block extends Abstract_Widget {
 		return [
 			'block_id' => [
 				'type'    => 'select',
-				'label'   => __( 'Saved block', 'open-builder' ),
+				'label'   => __( 'Saved block', 'wp-start-builder' ),
 				'choices' => $choices,
 				'default' => '',
 				'group'   => 'content',
-				'hint'    => __( 'Create and edit blocks under Open Builder → Blocks. Changes apply everywhere the block is used.', 'open-builder' ),
+				'hint'    => __( 'Create and edit blocks under WP-Start Builder → Blocks. Changes apply everywhere the block is used.', 'wp-start-builder' ),
 			],
 		];
 	}
@@ -49,8 +49,8 @@ class Widget_Global_Block extends Abstract_Widget {
 	public function render( array $content, string $inner_html, array $node ): string {
 		if ( '' === trim( $inner_html ) ) {
 			if ( Render_Context::is_editor() ) {
-				return '<div class="ob-globalblock-empty" aria-hidden="true">'
-					. esc_html__( 'Global Block — choose a saved block, or create one under Open Builder → Blocks.', 'open-builder' )
+				return '<div class="wpsb-globalblock-empty" aria-hidden="true">'
+					. esc_html__( 'Global Block — choose a saved block, or create one under WP-Start Builder → Blocks.', 'wp-start-builder' )
 					. '</div>';
 			}
 			return '';

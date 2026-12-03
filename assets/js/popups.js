@@ -1,5 +1,5 @@
 /**
- * Open Builder — popup loader (front end).
+ * WP-Start Builder — popup loader (front end).
  *
  * Vanilla JS, no dependencies. For each popup rendered in the footer it reads
  * the trigger/frequency config from data-attributes, respects the frequency cap,
@@ -17,7 +17,7 @@
 	}
 
 	/* --- Frequency capping (per popup id) --------------------------------- */
-	function seenKey(id) { return 'openb_popup_seen_' + id; }
+	function seenKey(id) { return 'wpstart_builder_popup_seen_' + id; }
 
 	function isCapped(id, mode, days) {
 		try {
@@ -53,11 +53,11 @@
 		lastFocused = document.activeElement;
 		el.hidden = false;
 		el.setAttribute('aria-hidden', 'false');
-		document.documentElement.classList.add('openb-popup-open');
+		document.documentElement.classList.add('wpstart-popup-open');
 		openPopup = el;
 		markSeen(cfg.id, cfg.freq, cfg.days);
 
-		var dialog = el.querySelector('.openb-popup__dialog');
+		var dialog = el.querySelector('.wpstart-popup__dialog');
 		var f = focusable(dialog);
 		(f[0] || dialog).focus();
 
@@ -69,7 +69,7 @@
 		el.setAttribute('aria-hidden', 'true');
 		el.hidden = true;
 		el.removeEventListener('keydown', onKeydown);
-		document.documentElement.classList.remove('openb-popup-open');
+		document.documentElement.classList.remove('wpstart-popup-open');
 		openPopup = null;
 		if (lastFocused && lastFocused.focus) lastFocused.focus();
 		lastFocused = null;
@@ -78,7 +78,7 @@
 	function onKeydown(e) {
 		if (e.key === 'Escape') { e.preventDefault(); close(openPopup); return; }
 		if (e.key !== 'Tab' || !openPopup) return;
-		var dialog = openPopup.querySelector('.openb-popup__dialog');
+		var dialog = openPopup.querySelector('.wpstart-popup__dialog');
 		var f = focusable(dialog);
 		if (!f.length) { e.preventDefault(); return; }
 		var first = f[0], last = f[f.length - 1];
@@ -126,10 +126,10 @@
 	}
 
 	ready(function () {
-		var nodes = document.querySelectorAll('.openb-popup[data-openb-popup]');
+		var nodes = document.querySelectorAll('.wpstart-popup[data-wpstart-popup]');
 		Array.prototype.forEach.call(nodes, function (el) {
 			var cfg = {
-				id: el.getAttribute('data-openb-popup'),
+				id: el.getAttribute('data-wpstart-popup'),
 				trigger: el.getAttribute('data-trigger') || 'load',
 				delay: parseInt(el.getAttribute('data-delay') || '3', 10),
 				scroll: parseInt(el.getAttribute('data-scroll') || '50', 10),
@@ -141,8 +141,8 @@
 			};
 
 			// Close handlers (always wired; harmless while hidden).
-			Array.prototype.forEach.call(el.querySelectorAll('[data-openb-close]'), function (btn) {
-				if (btn.classList.contains('openb-popup__overlay') && !cfg.overlayClose) return;
+			Array.prototype.forEach.call(el.querySelectorAll('[data-wpstart-close]'), function (btn) {
+				if (btn.classList.contains('wpstart-popup__overlay') && !cfg.overlayClose) return;
 				btn.addEventListener('click', function (e) { e.preventDefault(); close(el); });
 			});
 

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Shortcode extends Abstract_Widget {
 
 	public function type(): string { return 'shortcode'; }
-	public function title(): string { return __( 'Shortcode', 'open-builder' ); }
+	public function title(): string { return __( 'Shortcode', 'wp-start-builder' ); }
 	public function category(): string { return 'Advanced'; }
 	public function icon(): string { return 'code'; }
 
@@ -23,7 +23,7 @@ class Widget_Shortcode extends Abstract_Widget {
 		return [
 			'shortcode' => [
 				'type'        => 'textarea',
-				'label'       => __( 'Shortcode', 'open-builder' ),
+				'label'       => __( 'Shortcode', 'wp-start-builder' ),
 				'default'     => '[open_form id="2"]',
 				'placeholder' => '[open_form id="2"]',
 				'group'       => 'content',
@@ -34,7 +34,7 @@ class Widget_Shortcode extends Abstract_Widget {
 	public function render( array $content, string $inner_html, array $node ): string {
 		$code = trim( (string) $this->val( $content, 'shortcode', '' ) );
 		if ( '' === $code ) {
-			return '<span class="openb-shortcode-empty">' . esc_html__( 'Add a shortcode in the settings panel.', 'open-builder' ) . '</span>';
+			return '<span class="wpstart-shortcode-empty">' . esc_html__( 'Add a shortcode in the settings panel.', 'wp-start-builder' ) . '</span>';
 		}
 		return do_shortcode( $code );
 	}

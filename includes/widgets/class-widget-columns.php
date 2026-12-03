@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Columns extends Abstract_Widget {
 
 	public function type(): string { return 'columns'; }
-	public function title(): string { return __( 'Columns', 'open-builder' ); }
+	public function title(): string { return __( 'Columns', 'wp-start-builder' ); }
 	public function category(): string { return 'Layout'; }
 	public function icon(): string { return 'columns'; }
 	public function is_container(): bool { return true; }
@@ -16,7 +16,7 @@ class Widget_Columns extends Abstract_Widget {
 		return [
 			'gap' => [
 				'type'    => 'text',
-				'label'   => __( 'Gap', 'open-builder' ),
+				'label'   => __( 'Gap', 'wp-start-builder' ),
 				'default' => '20px',
 				'group'   => 'content',
 			],

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -9,13 +9,13 @@ defined( 'ABSPATH' ) || exit;
  */
 class Post_Types {
 
-	const META_TREE     = '_openb_tree';
-	const META_ENABLED  = '_openb_enabled';
-	const META_CSS      = '_openb_compiled_css';
-	const META_PAGE     = '_openb_page_settings';
-	const CPT_TEMPLATE  = 'openb_template';
-	const CPT_POPUP     = 'openb_popup';
-	const CPT_BLOCK     = 'openb_block';
+	const META_TREE     = '_wpstart_builder_tree';
+	const META_ENABLED  = '_wpstart_builder_enabled';
+	const META_CSS      = '_wpstart_builder_compiled_css';
+	const META_PAGE     = '_wpstart_builder_page_settings';
+	const CPT_TEMPLATE  = 'wpstart_tpl';
+	const CPT_POPUP     = 'wpstart_popup';
+	const CPT_BLOCK     = 'wpstart_block';
 
 	private static $instance = null;
 
@@ -34,13 +34,13 @@ class Post_Types {
 	public function register_post_types(): void {
 		register_post_type( self::CPT_TEMPLATE, [
 			'labels'       => [
-				'name'          => __( 'Templates', 'open-builder' ),
-				'singular_name' => __( 'Template', 'open-builder' ),
+				'name'          => __( 'Templates', 'wp-start-builder' ),
+				'singular_name' => __( 'Template', 'wp-start-builder' ),
 			],
 			'public'       => false,
 			'show_ui'      => true,
 			'show_in_menu' => false,
-			// No 'editor' support: templates are built with Open Builder, and the
+			// No 'editor' support: templates are built with WP-Start Builder, and the
 			// classic edit screen submits our condition meta boxes reliably.
 			'supports'     => [ 'title', 'revisions' ],
 			'rewrite'      => false,
@@ -49,8 +49,8 @@ class Post_Types {
 
 		register_post_type( self::CPT_POPUP, [
 			'labels'       => [
-				'name'          => __( 'Popups', 'open-builder' ),
-				'singular_name' => __( 'Popup', 'open-builder' ),
+				'name'          => __( 'Popups', 'wp-start-builder' ),
+				'singular_name' => __( 'Popup', 'wp-start-builder' ),
 			],
 			'public'       => false,
 			'show_ui'      => true,
@@ -62,8 +62,8 @@ class Post_Types {
 
 		register_post_type( self::CPT_BLOCK, [
 			'labels'       => [
-				'name'          => __( 'Blocks', 'open-builder' ),
-				'singular_name' => __( 'Block', 'open-builder' ),
+				'name'          => __( 'Blocks', 'wp-start-builder' ),
+				'singular_name' => __( 'Block', 'wp-start-builder' ),
 			],
 			'public'       => false,
 			'show_ui'      => true,
@@ -95,7 +95,7 @@ class Post_Types {
 			[ 'page', 'post', self::CPT_TEMPLATE, self::CPT_POPUP, self::CPT_BLOCK ],
 			array_keys( get_post_types( [ 'public' => true, '_builtin' => false ] ) )
 		);
-		return array_values( array_unique( apply_filters( 'open_builder_post_types', $types ) ) );
+		return array_values( array_unique( apply_filters( 'wpstart_builder_post_types', $types ) ) );
 	}
 
 	public static function is_enabled( int $post_id ): bool {
@@ -132,7 +132,7 @@ class Post_Types {
 	 * Revision history: a rolling list of prior tree snapshots, independent of
 	 * core post revisions (which don't capture our post-meta tree). Newest last.
 	 * --------------------------------------------------------------------- */
-	const META_REVISIONS = '_openb_revisions';
+	const META_REVISIONS = '_wpstart_builder_revisions';
 	const MAX_REVISIONS  = 20;
 
 	/** @return array<int,array{t:int,u:string,tree:array}> oldest → newest */

@@ -1,17 +1,17 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Global brand settings: colors, fonts and sizes exposed as CSS custom
  * properties (variables). Widget style values may reference these as
- * var(--ob-color-primary), keeping client sites on-brand and consistent.
+ * var(--wpsb-color-primary), keeping client sites on-brand and consistent.
  */
 class Global_Styles {
 
-	const OPTION     = 'openb_global_styles';
-	const OPTION_CSS = 'openb_custom_css';
+	const OPTION     = 'wpstart_builder_global_styles';
+	const OPTION_CSS = 'wpstart_builder_custom_css';
 
 	/** Site-wide custom CSS (sanitized on save), printed on every front-end page. */
 	public function get_custom_css(): string {
@@ -93,13 +93,13 @@ class Global_Styles {
 		$vars   = [];
 
 		foreach ( $styles['colors'] as $c ) {
-			$vars[] = sprintf( '--ob-color-%s:%s', $c['id'], $c['value'] );
+			$vars[] = sprintf( '--wpsb-color-%s:%s', $c['id'], $c['value'] );
 		}
 		foreach ( $styles['fonts'] as $f ) {
-			$vars[] = sprintf( '--ob-font-%s:%s', $f['id'], $f['value'] );
+			$vars[] = sprintf( '--wpsb-font-%s:%s', $f['id'], $f['value'] );
 		}
 		foreach ( $styles['sizes'] as $s ) {
-			$vars[] = sprintf( '--ob-size-%s:%s', $s['id'], $s['value'] );
+			$vars[] = sprintf( '--wpsb-size-%s:%s', $s['id'], $s['value'] );
 		}
 
 		if ( empty( $vars ) ) {

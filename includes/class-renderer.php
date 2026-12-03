@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,7 +34,7 @@ class Renderer {
 		foreach ( $tree as $node ) {
 			$html .= $this->render_node( $node );
 		}
-		return '<div class="ob-root">' . $html . '</div>';
+		return '<div class="wpsb-root">' . $html . '</div>';
 	}
 
 	private function render_node( array $node ): string {
@@ -73,22 +73,22 @@ class Renderer {
 		// so they don't collapse to 0px and become impossible drag targets.
 		if ( '' === $inner_html && $widget->is_container() && Render_Context::is_editor() ) {
 			$inner_html = sprintf(
-				'<div class="ob-empty-dropzone" aria-hidden="true">%s</div>',
-				esc_html__( 'Drop a widget here', 'open-builder' )
+				'<div class="wpsb-empty-dropzone" aria-hidden="true">%s</div>',
+				esc_html__( 'Drop a widget here', 'wp-start-builder' )
 			);
 		}
 
 		$rendered = $widget->render( (array) $content, $inner_html, $node );
 
 		// Append the loop's pagination (set by render_loop) just after its grid,
-		// so the pager is a sibling of .ob-loop, not a grid cell.
+		// so the pager is a sibling of .wpsb-loop, not a grid cell.
 		if ( $widget->is_loop() && '' !== $this->loop_tail ) {
 			$rendered      .= $this->loop_tail;
 			$this->loop_tail = '';
 		}
 
 		// Wrapper carries the scoping class + any user CSS id/classes.
-		$classes = [ 'ob-node', 'ob-' . $type, 'ob-' . $id ];
+		$classes = [ 'wpsb-node', 'wpsb-' . $type, 'wpsb-' . $id ];
 		if ( ! empty( $advanced['css_classes'] ) ) {
 			$classes[] = $advanced['css_classes'];
 		}
@@ -106,19 +106,19 @@ class Renderer {
 		$anim_attr = '';
 		$anim = $advanced['animation'] ?? [];
 		if ( ! empty( $anim['type'] ) && ! Render_Context::is_editor() ) {
-			$anim_attr = sprintf( ' data-ob-anim="%s"', esc_attr( $anim['type'] ) );
+			$anim_attr = sprintf( ' data-wpsb-anim="%s"', esc_attr( $anim['type'] ) );
 			if ( ! empty( $anim['duration'] ) ) {
-				$anim_attr .= sprintf( ' data-ob-anim-dur="%d"', (int) $anim['duration'] );
+				$anim_attr .= sprintf( ' data-wpsb-anim-dur="%d"', (int) $anim['duration'] );
 			}
 			if ( ! empty( $anim['delay'] ) ) {
-				$anim_attr .= sprintf( ' data-ob-anim-delay="%d"', (int) $anim['delay'] );
+				$anim_attr .= sprintf( ' data-wpsb-anim-delay="%d"', (int) $anim['delay'] );
 			}
 		}
 
 		$tag = $this->wrapper_tag( $type, $content );
 
 		return sprintf(
-			'<%1$s class="%2$s"%3$s data-ob-id="%5$s" data-ob-type="%6$s"%7$s>%4$s</%1$s>',
+			'<%1$s class="%2$s"%3$s data-wpsb-id="%5$s" data-wpsb-type="%6$s"%7$s>%4$s</%1$s>',
 			$tag,
 			$class_attr,
 			$id_attr,
@@ -188,7 +188,7 @@ class Renderer {
 	/**
 	 * Render a global block's tree in place. Guards against reference cycles
 	 * (a block that includes itself, directly or transitively) and only renders
-	 * published openb_block posts.
+	 * published wpstart_block posts.
 	 */
 	private function render_global_block( array $content ): string {
 		$block_id = (int) ( $content['block_id'] ?? 0 );
@@ -217,29 +217,29 @@ class Renderer {
 		return $style . $html;
 	}
 
-	/** Current page for a query loop, from the ?ob_page=N query parameter. */
+	/** Current page for a query loop, from the ?wpsb_page=N query parameter. */
 	private static function current_loop_page(): int {
 		// Read-only navigation parameter; no nonce required.
-		$page = isset( $_GET['ob_page'] ) ? absint( wp_unslash( $_GET['ob_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$page = isset( $_GET['wpsb_page'] ) ? absint( wp_unslash( $_GET['wpsb_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		return max( 1, $page );
 	}
 
 	/**
 	 * Build an accessible, windowed pager. Links preserve the current URL and set
-	 * ?ob_page=N (page 1 drops the param). All query loops on a page share this
+	 * ?wpsb_page=N (page 1 drops the param). All query loops on a page share this
 	 * parameter, so a page is best designed with a single paginated loop.
 	 */
 	private function build_loop_pagination( int $total, int $current ): string {
 		$current = min( max( 1, $current ), $total );
 
 		$url = static function ( int $n ): string {
-			return esc_url( $n <= 1 ? remove_query_arg( 'ob_page' ) : add_query_arg( 'ob_page', $n ) );
+			return esc_url( $n <= 1 ? remove_query_arg( 'wpsb_page' ) : add_query_arg( 'wpsb_page', $n ) );
 		};
 		$item = static function ( int $n ) use ( $url, $current ): string {
 			if ( $n === $current ) {
-				return sprintf( '<span class="ob-page-link is-current" aria-current="page">%d</span>', $n );
+				return sprintf( '<span class="wpsb-page-link is-current" aria-current="page">%d</span>', $n );
 			}
-			return sprintf( '<a class="ob-page-link" href="%s">%d</a>', $url( $n ), $n );
+			return sprintf( '<a class="wpsb-page-link" href="%s">%d</a>', $url( $n ), $n );
 		};
 
 		// Windowed page numbers: 1, …, current-1, current, current+1, …, last.
@@ -255,7 +255,7 @@ class Renderer {
 		$prev = 0;
 		foreach ( $pages as $n ) {
 			if ( $prev && $n - $prev > 1 ) {
-				$out .= '<span class="ob-page-ellipsis" aria-hidden="true">&hellip;</span>';
+				$out .= '<span class="wpsb-page-ellipsis" aria-hidden="true">&hellip;</span>';
 			}
 			$out  .= $item( $n );
 			$prev  = $n;
@@ -263,16 +263,16 @@ class Renderer {
 
 		$nav  = '';
 		if ( $current > 1 ) {
-			$nav .= sprintf( '<a class="ob-page-link ob-page-prev" href="%s" rel="prev">%s</a>', $url( $current - 1 ), esc_html__( '‹ Prev', 'open-builder' ) );
+			$nav .= sprintf( '<a class="wpsb-page-link wpsb-page-prev" href="%s" rel="prev">%s</a>', $url( $current - 1 ), esc_html__( '‹ Prev', 'wp-start-builder' ) );
 		}
 		$nav .= $out;
 		if ( $current < $total ) {
-			$nav .= sprintf( '<a class="ob-page-link ob-page-next" href="%s" rel="next">%s</a>', $url( $current + 1 ), esc_html__( 'Next ›', 'open-builder' ) );
+			$nav .= sprintf( '<a class="wpsb-page-link wpsb-page-next" href="%s" rel="next">%s</a>', $url( $current + 1 ), esc_html__( 'Next ›', 'wp-start-builder' ) );
 		}
 
 		return sprintf(
-			'<nav class="ob-loop__pagination" role="navigation" aria-label="%s">%s</nav>',
-			esc_attr__( 'Pagination', 'open-builder' ),
+			'<nav class="wpsb-loop__pagination" role="navigation" aria-label="%s">%s</nav>',
+			esc_attr__( 'Pagination', 'wp-start-builder' ),
 			$nav
 		);
 	}

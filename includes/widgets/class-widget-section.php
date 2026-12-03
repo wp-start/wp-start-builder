@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Section extends Abstract_Widget {
 
 	public function type(): string { return 'section'; }
-	public function title(): string { return __( 'Section', 'open-builder' ); }
+	public function title(): string { return __( 'Section', 'wp-start-builder' ); }
 	public function category(): string { return 'Layout'; }
 	public function icon(): string { return 'layout'; }
 	public function is_container(): bool { return true; }
@@ -16,14 +16,14 @@ class Widget_Section extends Abstract_Widget {
 		return [
 			'content_width' => [
 				'type'    => 'select',
-				'label'   => __( 'Content Width', 'open-builder' ),
+				'label'   => __( 'Content Width', 'wp-start-builder' ),
 				'choices' => [ 'boxed' => 'Boxed', 'full' => 'Full Width' ],
 				'default' => 'boxed',
 				'group'   => 'content',
 			],
 			'tag' => [
 				'type'    => 'select',
-				'label'   => __( 'HTML Tag', 'open-builder' ),
+				'label'   => __( 'HTML Tag', 'wp-start-builder' ),
 				'choices' => [ 'section' => 'section', 'div' => 'div', 'header' => 'header', 'footer' => 'footer', 'main' => 'main' ],
 				'default' => 'section',
 				'group'   => 'content',
@@ -34,7 +34,7 @@ class Widget_Section extends Abstract_Widget {
 	public function render( array $content, string $inner_html, array $node ): string {
 		$boxed = 'full' !== $this->val( $content, 'content_width', 'boxed' );
 		$inner = $boxed
-			? '<div class="ob-section__inner">' . $inner_html . '</div>'
+			? '<div class="wpsb-section__inner">' . $inner_html . '</div>'
 			: $inner_html;
 		return $inner;
 	}

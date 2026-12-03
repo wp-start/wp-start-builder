@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -9,8 +9,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Editor {
 
-	const QV_EDITOR  = 'openb_editor';
-	const QV_PREVIEW = 'openb_preview';
+	const QV_EDITOR  = 'wpstart_builder_editor';
+	const QV_PREVIEW = 'wpstart_builder_preview';
 
 	public function register_hooks(): void {
 		add_action( 'init', [ $this, 'add_query_vars' ] );
@@ -32,8 +32,8 @@ class Editor {
 			$post_id = get_queried_object_id();
 			if ( $post_id && Security::can_edit( $post_id ) && in_array( get_post_type( $post_id ), Post_Types::builder_post_types(), true ) ) {
 				$bar->add_node( [
-					'id'    => 'openb-edit',
-					'title' => __( 'Edit with Open Builder', 'open-builder' ),
+					'id'    => 'wpstart-edit',
+					'title' => __( 'Edit with WP-Start Builder', 'wp-start-builder' ),
 					'href'  => self::edit_url( $post_id ),
 				] );
 			}
@@ -61,7 +61,7 @@ class Editor {
 			auth_redirect();
 		}
 		if ( ! Security::can_edit( $post_id ) || ! get_post( $post_id ) ) {
-			wp_die( esc_html__( 'You are not allowed to edit this content.', 'open-builder' ), 403 );
+			wp_die( esc_html__( 'You are not allowed to edit this content.', 'wp-start-builder' ), 403 );
 		}
 	}
 
@@ -109,12 +109,12 @@ class Editor {
 		// then falls back to a plain textarea.
 		$code_settings = wp_enqueue_code_editor( [ 'type' => 'text/html' ] );
 
-		wp_enqueue_style( 'openb-editor', OPENB_URL . 'editor/css/editor.css', [], OPENB_VERSION );
-		wp_enqueue_script( 'openb-editor', OPENB_URL . 'editor/js/editor.js', [ 'jquery' ], OPENB_VERSION, true );
+		wp_enqueue_style( 'wpstart-editor', WPSTART_BUILDER_URL . 'editor/css/editor.css', [], WPSTART_BUILDER_VERSION );
+		wp_enqueue_script( 'wpstart-editor', WPSTART_BUILDER_URL . 'editor/js/editor.js', [ 'jquery' ], WPSTART_BUILDER_VERSION, true );
 		wp_add_inline_script(
-			'openb-editor',
-			'window.OPENB_BOOT = ' . wp_json_encode( $boot ) . ';'
-				. 'window.OPENB_CODE_EDITOR = ' . wp_json_encode( $code_settings ) . ';',
+			'wpstart-editor',
+			'window.WPSTART_BUILDER_BOOT = ' . wp_json_encode( $boot ) . ';'
+				. 'window.WPSTART_BUILDER_CODE_EDITOR = ' . wp_json_encode( $code_settings ) . ';',
 			'before'
 		);
 		?>
@@ -127,13 +127,13 @@ class Editor {
 	<title>
 	<?php
 	/* translators: %s: title of the page being edited. */
-	printf( esc_html__( 'Open Builder — %s', 'open-builder' ), esc_html( $title ) );
+	printf( esc_html__( 'WP-Start Builder — %s', 'wp-start-builder' ), esc_html( $title ) );
 	?>
 	</title>
 	<?php wp_print_styles(); ?>
 </head>
-<body class="openb-editor-body">
-	<div id="openb-app"></div>
+<body class="wpstart-editor-body">
+	<div id="wpstart-app"></div>
 	<?php
 	// Print the enqueued scripts (jQuery, media views, core CodeMirror, our
 	// editor bundle with its inline boot data) and the media templates.
@@ -234,7 +234,7 @@ class Editor {
 	 * injects rendered HTML/CSS into it directly (same origin).
 	 *
 	 * For pages/posts we also render the resolved theme header above and footer
-	 * below the editable canvas, OUTSIDE #openb-canvas, so the page's live
+	 * below the editable canvas, OUTSIDE #wpstart-canvas, so the page's live
 	 * re-renders never touch them. Templates themselves are edited bare (no
 	 * chrome wrapped around chrome).
 	 */
@@ -279,7 +279,7 @@ class Editor {
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=utf-8' );
 
-		$frontend_css = OPENB_URL . 'assets/css/frontend.css?v=' . OPENB_VERSION;
+		$frontend_css = WPSTART_BUILDER_URL . 'assets/css/frontend.css?v=' . WPSTART_BUILDER_VERSION;
 		?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -290,56 +290,56 @@ class Editor {
 	<link rel="stylesheet" href="<?php echo esc_url( $frontend_css ); ?>">
 	<?php foreach ( $font_hrefs as $href ) { printf( '<link rel="stylesheet" href="%s">' . "\n", esc_url( $href ) ); /* Webfonts, so the preview matches the front end */ } ?>
 	<?php if ( ! empty( $canvas_styles ) ) { wp_print_styles( $canvas_styles ); /* CSS enqueued by shortcodes/widgets in the canvas */ } ?>
-	<style id="openb-dynamic-css"><?php echo $css; // Compiled from sanitized values. ?></style>
-	<style id="openb-global-custom-css"><?php echo $plugin->global_styles->get_custom_css(); // Sanitized at save time. ?></style>
+	<style id="wpstart-dynamic-css"><?php echo $css; // Compiled from sanitized values. ?></style>
+	<style id="wpstart-global-custom-css"><?php echo $plugin->global_styles->get_custom_css(); // Sanitized at save time. ?></style>
 	<style>
-		.openb-canvas-empty{padding:80px 20px;text-align:center;color:#9ca3af;font-family:system-ui,sans-serif;border:2px dashed #e4e6eb;border-radius:8px;margin:20px;}
-		.openb-editable{position:relative;cursor:pointer;outline:1px solid transparent;transition:outline-color .1s;}
-		.openb-editable:hover{outline:1px dashed #93c5fd;}
-		.openb-selected{outline:2px solid #2563eb !important;outline-offset:-1px;}
-		.openb-drop-before{box-shadow:inset 0 3px 0 0 #2563eb;}
-		.openb-drop-after{box-shadow:inset 0 -3px 0 0 #2563eb;}
-		.openb-drop-inside{outline:2px dashed #2563eb !important;background:rgba(37,99,235,.04);}
-		.openb-inline-editable{cursor:text;}
-		.openb-editing{outline:2px solid #2563eb !important;outline-offset:2px;cursor:text;background:rgba(37,99,235,.03);border-radius:2px;}
+		.wpstart-canvas-empty{padding:80px 20px;text-align:center;color:#9ca3af;font-family:system-ui,sans-serif;border:2px dashed #e4e6eb;border-radius:8px;margin:20px;}
+		.wpstart-editable{position:relative;cursor:pointer;outline:1px solid transparent;transition:outline-color .1s;}
+		.wpstart-editable:hover{outline:1px dashed #93c5fd;}
+		.wpstart-selected{outline:2px solid #2563eb !important;outline-offset:-1px;}
+		.wpstart-drop-before{box-shadow:inset 0 3px 0 0 #2563eb;}
+		.wpstart-drop-after{box-shadow:inset 0 -3px 0 0 #2563eb;}
+		.wpstart-drop-inside{outline:2px dashed #2563eb !important;background:rgba(37,99,235,.04);}
+		.wpstart-inline-editable{cursor:text;}
+		.wpstart-editing{outline:2px solid #2563eb !important;outline-offset:2px;cursor:text;background:rgba(37,99,235,.03);border-radius:2px;}
 		[contenteditable="true"]{min-width:8px;}
-		body.openb-preview-body{margin:0;}
-		.ob-empty-dropzone{display:flex;align-items:center;justify-content:center;min-height:80px;width:100%;border:2px dashed #cbd5e1;border-radius:8px;color:#94a3b8;font-family:system-ui,sans-serif;font-size:13px;background:rgba(148,163,184,.05);}
+		body.wpstart-preview-body{margin:0;}
+		.wpsb-empty-dropzone{display:flex;align-items:center;justify-content:center;min-height:80px;width:100%;border:2px dashed #cbd5e1;border-radius:8px;color:#94a3b8;font-family:system-ui,sans-serif;font-size:13px;background:rgba(148,163,184,.05);}
 		/* Theme regions: shown for context, not inline-editable in the page. */
-		.openb-region{position:relative;}
-		.openb-region::after{content:"";position:absolute;inset:0;pointer-events:none;outline:1px dashed transparent;transition:outline-color .1s,background-color .1s;}
-		.openb-region:hover::after{outline-color:#a855f7;background:rgba(168,85,247,.04);}
-		.openb-region__badge{position:absolute;top:8px;right:8px;z-index:9;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;background:#7c3aed;color:#fff;font:600 12px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;}
-		.openb-region:hover .openb-region__badge{opacity:1;}
-		.openb-region__badge:hover{background:#6d28d9;}
-		.openb-region--footer .openb-region__badge{top:auto;bottom:8px;}
-		.openb-region-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;margin:0;padding:16px 20px;cursor:pointer;border:2px dashed #c4b5fd;background:rgba(124,58,237,.04);color:#7c3aed;font:600 14px/1 system-ui,sans-serif;}
-		.openb-region-add:hover{background:rgba(124,58,237,.09);border-color:#a855f7;}
-		body.openb-hide-chrome .openb-region,body.openb-hide-chrome .openb-region-add{display:none !important;}
+		.wpstart-region{position:relative;}
+		.wpstart-region::after{content:"";position:absolute;inset:0;pointer-events:none;outline:1px dashed transparent;transition:outline-color .1s,background-color .1s;}
+		.wpstart-region:hover::after{outline-color:#a855f7;background:rgba(168,85,247,.04);}
+		.wpstart-region__badge{position:absolute;top:8px;right:8px;z-index:9;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;background:#7c3aed;color:#fff;font:600 12px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;}
+		.wpstart-region:hover .wpstart-region__badge{opacity:1;}
+		.wpstart-region__badge:hover{background:#6d28d9;}
+		.wpstart-region--footer .wpstart-region__badge{top:auto;bottom:8px;}
+		.wpstart-region-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;margin:0;padding:16px 20px;cursor:pointer;border:2px dashed #c4b5fd;background:rgba(124,58,237,.04);color:#7c3aed;font:600 14px/1 system-ui,sans-serif;}
+		.wpstart-region-add:hover{background:rgba(124,58,237,.09);border-color:#a855f7;}
+		body.wpstart-hide-chrome .wpstart-region,body.wpstart-hide-chrome .wpstart-region-add{display:none !important;}
 	</style>
 </head>
-<body class="openb-preview-body<?php echo $show_chrome ? '' : ' openb-no-chrome'; ?>">
+<body class="wpstart-preview-body<?php echo $show_chrome ? '' : ' wpstart-no-chrome'; ?>">
 	<?php if ( $show_chrome ) : ?>
 		<?php if ( '' !== $header_html ) : ?>
-			<div class="openb-region openb-region--header" data-ob-region="header" data-ob-template="<?php echo esc_attr( $header_id ); ?>">
-				<button type="button" class="openb-region__badge" data-ob-edit-region="header"><?php esc_html_e( '✎ Edit Header', 'open-builder' ); ?></button>
+			<div class="wpstart-region wpstart-region--header" data-wpsb-region="header" data-wpsb-template="<?php echo esc_attr( $header_id ); ?>">
+				<button type="button" class="wpstart-region__badge" data-wpsb-edit-region="header"><?php esc_html_e( '✎ Edit Header', 'wp-start-builder' ); ?></button>
 				<?php echo $header_html; // Trusted renderer + compiled CSS. ?>
 			</div>
 		<?php else : ?>
-			<div class="openb-region-add" data-ob-add="header"><?php esc_html_e( '+ Add Header', 'open-builder' ); ?></div>
+			<div class="wpstart-region-add" data-wpsb-add="header"><?php esc_html_e( '+ Add Header', 'wp-start-builder' ); ?></div>
 		<?php endif; ?>
 	<?php endif; ?>
 
-	<div id="openb-canvas"><?php echo $html; // Built by trusted Renderer from sanitized tree. ?></div>
+	<div id="wpstart-canvas"><?php echo $html; // Built by trusted Renderer from sanitized tree. ?></div>
 
 	<?php if ( $show_chrome ) : ?>
 		<?php if ( '' !== $footer_html ) : ?>
-			<div class="openb-region openb-region--footer" data-ob-region="footer" data-ob-template="<?php echo esc_attr( $footer_id ); ?>">
-				<button type="button" class="openb-region__badge" data-ob-edit-region="footer"><?php esc_html_e( '✎ Edit Footer', 'open-builder' ); ?></button>
+			<div class="wpstart-region wpstart-region--footer" data-wpsb-region="footer" data-wpsb-template="<?php echo esc_attr( $footer_id ); ?>">
+				<button type="button" class="wpstart-region__badge" data-wpsb-edit-region="footer"><?php esc_html_e( '✎ Edit Footer', 'wp-start-builder' ); ?></button>
 				<?php echo $footer_html; // Trusted renderer + compiled CSS. ?>
 			</div>
 		<?php else : ?>
-			<div class="openb-region-add" data-ob-add="footer"><?php esc_html_e( '+ Add Footer', 'open-builder' ); ?></div>
+			<div class="wpstart-region-add" data-wpsb-add="footer"><?php esc_html_e( '+ Add Footer', 'wp-start-builder' ); ?></div>
 		<?php endif; ?>
 	<?php endif; ?>
 	<?php if ( ! empty( $canvas_scripts ) ) { wp_print_scripts( $canvas_scripts ); /* JS enqueued by shortcodes/widgets, so interactive embeds behave like the front end */ } ?>

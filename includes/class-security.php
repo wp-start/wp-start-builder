@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -62,7 +62,7 @@ class Security {
 	}
 
 	/** User-meta key marking an account as "content-only" in the builder. */
-	const META_CONTENT_ONLY = 'openb_content_only';
+	const META_CONTENT_ONLY = 'wpstart_builder_content_only';
 
 	/**
 	 * Whether the given user (default: current) is restricted to content-only
@@ -184,13 +184,26 @@ class Security {
 			'animation'    => self::sanitize_animation( $settings['advanced']['animation'] ?? [] ),
 		];
 
-		return [
+		$clean = [
 			'content'    => $content,
 			'style'      => $style,
 			'background' => self::sanitize_background( $settings['background'] ?? [] ),
 			'advanced'   => $advanced,
 			'dynamic'    => self::sanitize_dynamic( $settings['dynamic'] ?? [], $schema ),
 		];
+
+		// Trust marker for raw-HTML controls. It is decided HERE, from the
+		// capability of the user who saves, and never taken from the client
+		// (any incoming 'trust' key is discarded above). The renderer outputs
+		// raw HTML only for trusted nodes; everything else is re-filtered.
+		foreach ( $schema as $key => $control ) {
+			if ( 'html' === ( $control['type'] ?? '' ) && isset( $content[ $key ] ) ) {
+				$clean['trust']['html'] = current_user_can( 'unfiltered_html' );
+				break;
+			}
+		}
+
+		return $clean;
 	}
 
 	/**

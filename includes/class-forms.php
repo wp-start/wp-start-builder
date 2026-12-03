@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -10,10 +10,10 @@ defined( 'ABSPATH' ) || exit;
  */
 class Forms {
 
-	const TABLE = 'openb_form_entries';
+	const TABLE = 'wpstart_builder_form_entries';
 
 	public function register_hooks(): void {
-		add_action( 'admin_post_nopriv_openb_noop', '__return_false' );
+		add_action( 'admin_post_nopriv_wpstart_builder_noop', '__return_false' );
 	}
 
 	public static function table_name(): string {
@@ -56,7 +56,7 @@ class Forms {
 		// fields this form actually defines — never trust the client's field list.
 		$schema = $this->find_form_fields( $post_id, $form_id );
 		if ( null === $schema ) {
-			return [ 'success' => false, 'message' => __( 'Form not found.', 'open-builder' ) ];
+			return [ 'success' => false, 'message' => __( 'Form not found.', 'wp-start-builder' ) ];
 		}
 
 		$clean   = [];
@@ -148,7 +148,7 @@ class Forms {
 				'success' => false,
 				'message' => sprintf(
 					/* translators: %s: comma-separated field labels */
-					__( 'Please complete: %s', 'open-builder' ),
+					__( 'Please complete: %s', 'wp-start-builder' ),
 					implode( ', ', array_map( 'sanitize_text_field', $missing ) )
 				),
 			];
@@ -172,7 +172,7 @@ class Forms {
 			$this->autoresponder( $submitter_email, $schema['autoresponder_subject'] ?? '', $schema['autoresponder_message'] ?? '' );
 		}
 
-		$message = $schema['success_message'] ?: __( 'Thank you. Your submission was received.', 'open-builder' );
+		$message = $schema['success_message'] ?: __( 'Thank you. Your submission was received.', 'wp-start-builder' );
 		return [ 'success' => true, 'message' => sanitize_text_field( $message ) ];
 	}
 
@@ -198,12 +198,12 @@ class Forms {
 		}
 		$subject = sprintf(
 			/* translators: %s: site name */
-			__( '[%s] New form submission', 'open-builder' ),
+			__( '[%s] New form submission', 'wp-start-builder' ),
 			wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
 		);
 		$body = implode( "\n", $lines ) . "\n\n" . sprintf(
 			/* translators: %s: post URL */
-			__( 'Submitted from: %s', 'open-builder' ),
+			__( 'Submitted from: %s', 'wp-start-builder' ),
 			get_permalink( $post_id )
 		);
 		wp_mail( $to, $subject, $body, '', array_values( array_filter( $attachments, 'file_exists' ) ) );
@@ -220,11 +220,11 @@ class Forms {
 	private function handle_upload( array $file ) {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 
-		$allowed = array_map( 'strtolower', (array) apply_filters( 'openb_form_allowed_ext', Widget_Form::ALLOWED_FILE_EXT ) );
-		$max     = (int) apply_filters( 'openb_form_max_upload', Widget_Form::MAX_FILE_BYTES );
+		$allowed = array_map( 'strtolower', (array) apply_filters( 'wpstart_builder_form_allowed_ext', Widget_Form::ALLOWED_FILE_EXT ) );
+		$max     = (int) apply_filters( 'wpstart_builder_form_max_upload', Widget_Form::MAX_FILE_BYTES );
 
 		if ( (int) ( $file['size'] ?? 0 ) > $max ) {
-			return new \WP_Error( 'too_big', __( 'file too large', 'open-builder' ) );
+			return new \WP_Error( 'too_big', __( 'file too large', 'wp-start-builder' ) );
 		}
 
 		// Build a MIME map limited to the allowed extensions.
@@ -242,12 +242,12 @@ class Forms {
 		// disguised extension).
 		$checked = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], $mimes );
 		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) || ! in_array( strtolower( $checked['ext'] ), $allowed, true ) ) {
-			return new \WP_Error( 'bad_type', __( 'file type not allowed', 'open-builder' ) );
+			return new \WP_Error( 'bad_type', __( 'file type not allowed', 'wp-start-builder' ) );
 		}
 
 		$moved = wp_handle_upload( $file, [ 'test_form' => false, 'mimes' => $mimes ] );
 		if ( ! is_array( $moved ) || isset( $moved['error'] ) ) {
-			return new \WP_Error( 'upload_failed', is_array( $moved ) ? $moved['error'] : __( 'upload failed', 'open-builder' ) );
+			return new \WP_Error( 'upload_failed', is_array( $moved ) ? $moved['error'] : __( 'upload failed', 'wp-start-builder' ) );
 		}
 
 		return [ 'url' => $moved['url'], 'file' => $moved['file'] ];
@@ -258,7 +258,29 @@ class Forms {
 	 * are logged but never block the submission. Short timeout so the visitor
 	 * isn't kept waiting on a slow endpoint.
 	 */
+	/**
+	 * Whether a webhook URL may be called: http(s) only, ports 80/443/8080,
+	 * and a host that resolves to a public IPv4 address (core's
+	 * wp_http_validate_url). Filterable for sites that must post to an
+	 * internal service on purpose.
+	 */
+	public static function is_safe_webhook_url( string $url ): bool {
+		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+		$safe   = in_array( $scheme, [ 'http', 'https' ], true ) && false !== wp_http_validate_url( $url );
+		/**
+		 * Filters whether a form webhook URL is allowed.
+		 *
+		 * @param bool   $safe Result of the built-in check.
+		 * @param string $url  Webhook URL.
+		 */
+		return (bool) apply_filters( 'wpstart_builder_form_webhook_url_is_safe', $safe, $url );
+	}
+
 	private function send_webhook( string $url, string $form_id, int $post_id, array $data ): void {
+		if ( ! self::is_safe_webhook_url( $url ) ) {
+			do_action( 'wpstart_builder_form_webhook_failed', new \WP_Error( 'unsafe_url', 'Webhook URL rejected as unsafe.' ), $form_id, $post_id );
+			return;
+		}
 		$flat = [];
 		foreach ( $data as $name => $entry ) {
 			$flat[ $name ] = $entry['value'];
@@ -273,10 +295,12 @@ class Forms {
 		// wp_safe_remote_post rejects private/loopback hosts and unsafe ports (SSRF).
 		$resp = wp_safe_remote_post( $url, [
 			'timeout'     => 5,
+			// Never follow redirects: a public URL could bounce to an internal one.
+			'redirection' => 0,
 			'blocking'    => true,
 			'headers'     => [ 'Content-Type' => 'application/json' ],
 			'body'        => wp_json_encode( $payload ),
-			'user-agent'  => 'OpenBuilder/' . ( defined( 'OPENB_VERSION' ) ? OPENB_VERSION : '1.0' ),
+			'user-agent'  => 'WP-Start-Builder/' . ( defined( 'WPSTART_BUILDER_VERSION' ) ? WPSTART_BUILDER_VERSION : '1.0' ),
 		] );
 		if ( is_wp_error( $resp ) ) {
 			/**
@@ -286,24 +310,49 @@ class Forms {
 			 * @param string    $form_id Form ID.
 			 * @param int       $post_id Post containing the form.
 			 */
-			do_action( 'openb_form_webhook_failed', $resp, $form_id, $post_id );
+			do_action( 'wpstart_builder_form_webhook_failed', $resp, $form_id, $post_id );
 		}
 	}
 
 	/** Send an auto-reply to the person who submitted the form. */
 	private function autoresponder( string $to, string $subject, string $message ): void {
-		$subject = sanitize_text_field( $subject ) ?: __( 'Thanks for your message', 'open-builder' );
+		$subject = sanitize_text_field( $subject ) ?: __( 'Thanks for your message', 'wp-start-builder' );
 		$message = sanitize_textarea_field( $message );
 		if ( '' === trim( $message ) ) {
-			$message = __( 'Thanks — we received your message and will be in touch soon.', 'open-builder' );
+			$message = __( 'Thanks — we received your message and will be in touch soon.', 'wp-start-builder' );
 		}
 		$from_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$headers   = [ 'Content-Type: text/plain; charset=UTF-8' ];
 		wp_mail( $to, sprintf( '[%s] %s', $from_name, $subject ), $message, $headers );
 	}
 
+	/**
+	 * Fixed-window rate limit per form and (hashed) client IP. Returns true when
+	 * the caller has exceeded the limit. Uses transients, so it works with any
+	 * object cache. Filter `wpstart_builder_form_rate_limit` to change the
+	 * number of submissions allowed per window (0 disables the limit) and
+	 * `wpstart_builder_form_rate_window` for the window length in seconds.
+	 *
+	 * @param string $form_id Form node id.
+	 * @param string $bucket  Counter name ('submit' or 'token').
+	 */
+	public function is_rate_limited( string $form_id, string $bucket = 'submit' ): bool {
+		$limit = (int) apply_filters( 'wpstart_builder_form_rate_limit', 'token' === $bucket ? 60 : 10, $form_id, $bucket );
+		if ( $limit <= 0 ) {
+			return false;
+		}
+		$window = max( 60, (int) apply_filters( 'wpstart_builder_form_rate_window', 10 * MINUTE_IN_SECONDS, $form_id, $bucket ) );
+		$key    = 'wpsb_rl_' . substr( md5( $bucket . '|' . $form_id . '|' . $this->anonymized_ip() ), 0, 20 );
+		$count  = (int) get_transient( $key );
+		if ( $count >= $limit ) {
+			return true;
+		}
+		set_transient( $key, $count + 1, $window );
+		return false;
+	}
+
 	/** Store only a hashed/truncated IP to respect privacy by default. */
-	private function anonymized_ip(): string {
+	public function anonymized_ip(): string {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		if ( '' === $ip ) {
 			return '';
@@ -316,7 +365,7 @@ class Forms {
 	 *
 	 * @return array{fields:array,submit_label:string,success_message:string,email_to:string}|null
 	 */
-	private function find_form_fields( int $post_id, string $form_id ): ?array {
+	public function find_form_fields( int $post_id, string $form_id ): ?array {
 		$tree = Post_Types::get_tree( $post_id );
 		$found = $this->search( $tree, $form_id );
 		if ( null === $found ) {

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,7 +50,7 @@ final class Plugin {
 	}
 
 	private function load_files(): void {
-		$includes = OPENB_DIR . 'includes/';
+		$includes = WPSTART_BUILDER_DIR . 'includes/';
 		require_once $includes . 'class-security.php';
 		require_once $includes . 'class-post-types.php';
 		require_once $includes . 'class-render-context.php';
@@ -67,10 +67,12 @@ final class Plugin {
 		require_once $includes . 'class-editor.php';
 		require_once $includes . 'class-frontend.php';
 		require_once $includes . 'class-admin.php';
+		require_once $includes . 'class-migration.php';
 	}
 
 	public function boot(): void {
-		load_plugin_textdomain( 'open-builder', false, dirname( plugin_basename( OPENB_FILE ) ) . '/languages' );
+		// Translations are loaded just-in-time by WordPress (4.6+) for the
+		// 'wp-start-builder' text domain; no load_plugin_textdomain() needed.
 
 		Post_Types::instance()->register_hooks();
 
@@ -95,16 +97,17 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			( new Admin() )->register_hooks();
+			( new Migration() )->register_hooks();
 		}
 
-		do_action( 'open_builder_loaded', $this );
+		do_action( 'wpstart_builder_loaded', $this );
 	}
 
 	/** Activation: register CPTs then flush, create DB tables. */
 	public static function activate(): void {
-		require_once OPENB_DIR . 'includes/class-security.php';
-		require_once OPENB_DIR . 'includes/class-post-types.php';
-		require_once OPENB_DIR . 'includes/class-forms.php';
+		require_once WPSTART_BUILDER_DIR . 'includes/class-security.php';
+		require_once WPSTART_BUILDER_DIR . 'includes/class-post-types.php';
+		require_once WPSTART_BUILDER_DIR . 'includes/class-forms.php';
 
 		Post_Types::instance()->register_post_types();
 		Forms::install_table();

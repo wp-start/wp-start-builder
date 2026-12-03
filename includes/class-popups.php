@@ -1,10 +1,10 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Popups: design a popup visually (openb_popup CPT, edited with Open Builder),
+ * Popups: design a popup visually (wpstart_popup CPT, edited with WP-Start Builder),
  * choose a trigger (load / exit-intent / scroll depth / click selector /
  * inactivity), assign it to parts of the site with the shared display-conditions
  * engine, and cap how often it shows. On the front end, matching popups render
@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Popups {
 
-	const META_TRIGGER   = '_openb_popup_trigger';
-	const META_FREQUENCY = '_openb_popup_frequency';
-	const META_DISPLAY   = '_openb_popup_display';
+	const META_TRIGGER   = '_wpstart_builder_popup_trigger';
+	const META_FREQUENCY = '_wpstart_builder_popup_frequency';
+	const META_DISPLAY   = '_wpstart_builder_popup_display';
 
 	/** @var array<int,\WP_Post>|null resolved matching popups for this request */
 	private $matched = null;
@@ -34,11 +34,11 @@ class Popups {
 
 	public static function trigger_types(): array {
 		return [
-			'load'   => __( 'On page load (after a delay)', 'open-builder' ),
-			'exit'   => __( 'Exit intent (mouse leaves the window)', 'open-builder' ),
-			'scroll' => __( 'After scrolling down a percentage', 'open-builder' ),
-			'click'  => __( 'Click a CSS selector', 'open-builder' ),
-			'idle'   => __( 'After a period of inactivity', 'open-builder' ),
+			'load'   => __( 'On page load (after a delay)', 'wp-start-builder' ),
+			'exit'   => __( 'Exit intent (mouse leaves the window)', 'wp-start-builder' ),
+			'scroll' => __( 'After scrolling down a percentage', 'wp-start-builder' ),
+			'click'  => __( 'Click a CSS selector', 'wp-start-builder' ),
+			'idle'   => __( 'After a period of inactivity', 'wp-start-builder' ),
 		];
 	}
 
@@ -76,43 +76,43 @@ class Popups {
 	 * --------------------------------------------------------------------- */
 
 	public function meta_boxes(): void {
-		add_meta_box( 'openb-popup-trigger', __( 'Trigger', 'open-builder' ), [ $this, 'render_trigger_box' ], Post_Types::CPT_POPUP, 'normal', 'high' );
-		add_meta_box( 'openb-popup-conditions', __( 'Display Conditions', 'open-builder' ), [ $this, 'render_conditions_box' ], Post_Types::CPT_POPUP, 'normal', 'high' );
-		add_meta_box( 'openb-popup-display', __( 'Appearance & Frequency', 'open-builder' ), [ $this, 'render_display_box' ], Post_Types::CPT_POPUP, 'side', 'default' );
+		add_meta_box( 'wpstart-popup-trigger', __( 'Trigger', 'wp-start-builder' ), [ $this, 'render_trigger_box' ], Post_Types::CPT_POPUP, 'normal', 'high' );
+		add_meta_box( 'wpstart-popup-conditions', __( 'Display Conditions', 'wp-start-builder' ), [ $this, 'render_conditions_box' ], Post_Types::CPT_POPUP, 'normal', 'high' );
+		add_meta_box( 'wpstart-popup-display', __( 'Appearance & Frequency', 'wp-start-builder' ), [ $this, 'render_display_box' ], Post_Types::CPT_POPUP, 'side', 'default' );
 	}
 
 	public function render_trigger_box( \WP_Post $post ): void {
-		wp_nonce_field( 'openb_popup_meta', 'openb_popup_nonce' );
+		wp_nonce_field( 'wpstart_builder_popup_meta', 'wpstart_builder_popup_nonce' );
 		$t = self::get_trigger( $post->ID );
-		echo '<p><label><strong>' . esc_html__( 'Trigger', 'open-builder' ) . '</strong></label><br>';
-		echo '<select name="openb_popup_trigger[type]" style="min-width:320px">';
+		echo '<p><label><strong>' . esc_html__( 'Trigger', 'wp-start-builder' ) . '</strong></label><br>';
+		echo '<select name="wpstart_builder_popup_trigger[type]" style="min-width:320px">';
 		foreach ( self::trigger_types() as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $t['type'], $key, false ), esc_html( $label ) );
 		}
 		echo '</select></p>';
 
 		printf(
-			'<p><label>%s <input type="number" min="0" step="1" name="openb_popup_trigger[delay]" value="%d" style="width:80px"> %s</label></p>',
-			esc_html__( 'Load delay:', 'open-builder' ), (int) $t['delay'], esc_html__( 'seconds', 'open-builder' )
+			'<p><label>%s <input type="number" min="0" step="1" name="wpstart_builder_popup_trigger[delay]" value="%d" style="width:80px"> %s</label></p>',
+			esc_html__( 'Load delay:', 'wp-start-builder' ), (int) $t['delay'], esc_html__( 'seconds', 'wp-start-builder' )
 		);
 		printf(
-			'<p><label>%s <input type="number" min="0" max="100" step="1" name="openb_popup_trigger[scroll]" value="%d" style="width:80px"> %%</label></p>',
-			esc_html__( 'Scroll depth:', 'open-builder' ), (int) $t['scroll']
+			'<p><label>%s <input type="number" min="0" max="100" step="1" name="wpstart_builder_popup_trigger[scroll]" value="%d" style="width:80px"> %%</label></p>',
+			esc_html__( 'Scroll depth:', 'wp-start-builder' ), (int) $t['scroll']
 		);
 		printf(
-			'<p><label>%s <input type="text" name="openb_popup_trigger[selector]" value="%s" placeholder=".my-button, #cta" style="width:260px"></label></p>',
-			esc_html__( 'Click selector:', 'open-builder' ), esc_attr( $t['selector'] )
+			'<p><label>%s <input type="text" name="wpstart_builder_popup_trigger[selector]" value="%s" placeholder=".my-button, #cta" style="width:260px"></label></p>',
+			esc_html__( 'Click selector:', 'wp-start-builder' ), esc_attr( $t['selector'] )
 		);
 		printf(
-			'<p><label>%s <input type="number" min="1" step="1" name="openb_popup_trigger[idle]" value="%d" style="width:80px"> %s</label></p>',
-			esc_html__( 'Inactivity:', 'open-builder' ), (int) $t['idle'], esc_html__( 'seconds', 'open-builder' )
+			'<p><label>%s <input type="number" min="1" step="1" name="wpstart_builder_popup_trigger[idle]" value="%d" style="width:80px"> %s</label></p>',
+			esc_html__( 'Inactivity:', 'wp-start-builder' ), (int) $t['idle'], esc_html__( 'seconds', 'wp-start-builder' )
 		);
-		echo '<p class="description">' . esc_html__( 'Only the field matching the selected trigger is used.', 'open-builder' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Only the field matching the selected trigger is used.', 'wp-start-builder' ) . '</p>';
 
 		printf(
 			'<p><a href="%s" class="button button-primary">%s</a></p>',
 			esc_url( Editor::edit_url( $post->ID ) ),
-			esc_html__( 'Design popup with Open Builder', 'open-builder' )
+			esc_html__( 'Design popup with WP-Start Builder', 'wp-start-builder' )
 		);
 	}
 
@@ -124,35 +124,35 @@ class Popups {
 		$d = self::get_display( $post->ID );
 		$f = self::get_frequency( $post->ID );
 
-		echo '<p><label><strong>' . esc_html__( 'Position', 'open-builder' ) . '</strong></label><br>';
-		echo '<select name="openb_popup_display[position]" style="width:100%">';
-		foreach ( [ 'center' => __( 'Center', 'open-builder' ), 'top' => __( 'Top', 'open-builder' ), 'bottom' => __( 'Bottom', 'open-builder' ) ] as $k => $label ) {
+		echo '<p><label><strong>' . esc_html__( 'Position', 'wp-start-builder' ) . '</strong></label><br>';
+		echo '<select name="wpstart_builder_popup_display[position]" style="width:100%">';
+		foreach ( [ 'center' => __( 'Center', 'wp-start-builder' ), 'top' => __( 'Top', 'wp-start-builder' ), 'bottom' => __( 'Bottom', 'wp-start-builder' ) ] as $k => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $k ), selected( $d['position'], $k, false ), esc_html( $label ) );
 		}
 		echo '</select></p>';
 
 		printf(
-			'<p><label>%s<br><input type="text" name="openb_popup_display[width]" value="%s" style="width:100%%"></label></p>',
-			esc_html__( 'Max width (e.g. 560px)', 'open-builder' ), esc_attr( $d['width'] )
+			'<p><label>%s<br><input type="text" name="wpstart_builder_popup_display[width]" value="%s" style="width:100%%"></label></p>',
+			esc_html__( 'Max width (e.g. 560px)', 'wp-start-builder' ), esc_attr( $d['width'] )
 		);
 		printf(
-			'<p><label><input type="checkbox" name="openb_popup_display[overlay_close]" value="1"%s> %s</label></p>',
-			checked( ! empty( $d['overlay_close'] ), true, false ), esc_html__( 'Close on overlay click', 'open-builder' )
+			'<p><label><input type="checkbox" name="wpstart_builder_popup_display[overlay_close]" value="1"%s> %s</label></p>',
+			checked( ! empty( $d['overlay_close'] ), true, false ), esc_html__( 'Close on overlay click', 'wp-start-builder' )
 		);
 		printf(
-			'<p><label><input type="checkbox" name="openb_popup_display[show_close]" value="1"%s> %s</label></p>',
-			checked( ! empty( $d['show_close'] ), true, false ), esc_html__( 'Show close (×) button', 'open-builder' )
+			'<p><label><input type="checkbox" name="wpstart_builder_popup_display[show_close]" value="1"%s> %s</label></p>',
+			checked( ! empty( $d['show_close'] ), true, false ), esc_html__( 'Show close (×) button', 'wp-start-builder' )
 		);
 
-		echo '<hr><p><label><strong>' . esc_html__( 'Show frequency', 'open-builder' ) . '</strong></label><br>';
-		echo '<select name="openb_popup_frequency[mode]" style="width:100%">';
-		foreach ( [ 'always' => __( 'Every page view', 'open-builder' ), 'session' => __( 'Once per session', 'open-builder' ), 'days' => __( 'Once every N days', 'open-builder' ) ] as $k => $label ) {
+		echo '<hr><p><label><strong>' . esc_html__( 'Show frequency', 'wp-start-builder' ) . '</strong></label><br>';
+		echo '<select name="wpstart_builder_popup_frequency[mode]" style="width:100%">';
+		foreach ( [ 'always' => __( 'Every page view', 'wp-start-builder' ), 'session' => __( 'Once per session', 'wp-start-builder' ), 'days' => __( 'Once every N days', 'wp-start-builder' ) ] as $k => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $k ), selected( $f['mode'], $k, false ), esc_html( $label ) );
 		}
 		echo '</select></p>';
 		printf(
-			'<p><label>%s <input type="number" min="1" step="1" name="openb_popup_frequency[days]" value="%d" style="width:80px"></label></p>',
-			esc_html__( 'Days:', 'open-builder' ), (int) $f['days']
+			'<p><label>%s <input type="number" min="1" step="1" name="wpstart_builder_popup_frequency[days]" value="%d" style="width:80px"></label></p>',
+			esc_html__( 'Days:', 'wp-start-builder' ), (int) $f['days']
 		);
 	}
 
@@ -161,7 +161,7 @@ class Popups {
 	 * --------------------------------------------------------------------- */
 
 	public function save( int $post_id ): void {
-		if ( ! isset( $_POST['openb_popup_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['openb_popup_nonce'] ) ), 'openb_popup_meta' ) ) {
+		if ( ! isset( $_POST['wpstart_builder_popup_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wpstart_builder_popup_nonce'] ) ), 'wpstart_builder_popup_meta' ) ) {
 			return;
 		}
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
@@ -172,7 +172,7 @@ class Popups {
 		}
 
 		// Trigger.
-		$in  = isset( $_POST['openb_popup_trigger'] ) && is_array( $_POST['openb_popup_trigger'] ) ? wp_unslash( $_POST['openb_popup_trigger'] ) : [];
+		$in  = isset( $_POST['wpstart_builder_popup_trigger'] ) && is_array( $_POST['wpstart_builder_popup_trigger'] ) ? wp_unslash( $_POST['wpstart_builder_popup_trigger'] ) : [];
 		$types = self::trigger_types();
 		$trigger = [
 			'type'     => isset( $in['type'] ) && isset( $types[ $in['type'] ] ) ? sanitize_key( $in['type'] ) : 'load',
@@ -184,7 +184,7 @@ class Popups {
 		update_post_meta( $post_id, self::META_TRIGGER, $trigger );
 
 		// Frequency.
-		$fin  = isset( $_POST['openb_popup_frequency'] ) && is_array( $_POST['openb_popup_frequency'] ) ? wp_unslash( $_POST['openb_popup_frequency'] ) : [];
+		$fin  = isset( $_POST['wpstart_builder_popup_frequency'] ) && is_array( $_POST['wpstart_builder_popup_frequency'] ) ? wp_unslash( $_POST['wpstart_builder_popup_frequency'] ) : [];
 		$mode = in_array( $fin['mode'] ?? '', [ 'always', 'session', 'days' ], true ) ? $fin['mode'] : 'session';
 		update_post_meta( $post_id, self::META_FREQUENCY, [
 			'mode' => $mode,
@@ -192,7 +192,7 @@ class Popups {
 		] );
 
 		// Display.
-		$din = isset( $_POST['openb_popup_display'] ) && is_array( $_POST['openb_popup_display'] ) ? wp_unslash( $_POST['openb_popup_display'] ) : [];
+		$din = isset( $_POST['wpstart_builder_popup_display'] ) && is_array( $_POST['wpstart_builder_popup_display'] ) ? wp_unslash( $_POST['wpstart_builder_popup_display'] ) : [];
 		update_post_meta( $post_id, self::META_DISPLAY, [
 			'position'      => in_array( $din['position'] ?? '', [ 'center', 'top', 'bottom' ], true ) ? $din['position'] : 'center',
 			'width'         => Security::sanitize_css_value( (string) ( $din['width'] ?? '560px' ) ) ?: '560px',
@@ -248,15 +248,15 @@ class Popups {
 			return;
 		}
 		// Reuse the shared front-end base + the cached global brand file.
-		wp_enqueue_style( 'openb-frontend', OPENB_URL . 'assets/css/frontend.css', [], OPENB_VERSION );
-		wp_enqueue_script( 'openb-frontend', OPENB_URL . 'assets/js/frontend.js', [], OPENB_VERSION, true );
+		wp_enqueue_style( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/css/frontend.css', [], WPSTART_BUILDER_VERSION );
+		wp_enqueue_script( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/js/frontend.js', [], WPSTART_BUILDER_VERSION, true );
 
 		$global_url = Plugin::instance()->css_store->global_url();
 		if ( '' !== $global_url ) {
-			wp_enqueue_style( 'openb-global', $global_url, [ 'openb-frontend' ], null );
+			wp_enqueue_style( 'wpstart-global', $global_url, [ 'wpstart-frontend' ], null );
 		}
 
-		wp_enqueue_script( 'openb-popups', OPENB_URL . 'assets/js/popups.js', [], OPENB_VERSION, true );
+		wp_enqueue_script( 'wpstart-popups', WPSTART_BUILDER_URL . 'assets/js/popups.js', [], WPSTART_BUILDER_VERSION, true );
 	}
 
 	/** Render the matching popups as hidden ARIA dialogs in the footer. */
@@ -273,13 +273,13 @@ class Popups {
 			$display = self::get_display( $id );
 
 			$attrs = [
-				'id'                   => 'openb-popup-' . $id,
-				'class'                => 'openb-popup openb-popup--' . sanitize_html_class( $display['position'] ),
+				'id'                   => 'wpstart-popup-' . $id,
+				'class'                => 'wpstart-popup wpstart-popup--' . sanitize_html_class( $display['position'] ),
 				'role'                 => 'dialog',
 				'aria-modal'           => 'true',
 				'aria-hidden'          => 'true',
 				'hidden'               => 'hidden',
-				'data-openb-popup'     => $id,
+				'data-wpstart-popup'     => $id,
 				'data-trigger'         => $trigger['type'],
 				'data-delay'           => (int) $trigger['delay'],
 				'data-scroll'          => (int) $trigger['scroll'],
@@ -300,15 +300,15 @@ class Popups {
 			}
 
 			$close_btn = $display['show_close']
-				? sprintf( '<button type="button" class="openb-popup__close" data-openb-close aria-label="%s">&times;</button>', esc_attr__( 'Close', 'open-builder' ) )
+				? sprintf( '<button type="button" class="wpstart-popup__close" data-wpstart-close aria-label="%s">&times;</button>', esc_attr__( 'Close', 'wp-start-builder' ) )
 				: '';
 
 			// render_template emits the popup's compiled <style> + sanitized tree.
 			$content = Theme_Builder::render_template( $id );
 
 			printf(
-				'<div%1$s><div class="openb-popup__overlay" data-openb-close></div>'
-				. '<div class="openb-popup__dialog" role="document" style="max-width:%2$s">%3$s<div class="openb-popup__content">%4$s</div></div></div>',
+				'<div%1$s><div class="wpstart-popup__overlay" data-wpstart-close></div>'
+				. '<div class="wpstart-popup__dialog" role="document" style="max-width:%2$s">%3$s<div class="wpstart-popup__content">%4$s</div></div></div>',
 				$attr_str, // Built from sanitized values + esc_attr above.
 				esc_attr( $display['width'] ),
 				$close_btn, // Trusted markup.

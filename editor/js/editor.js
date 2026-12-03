@@ -1,5 +1,5 @@
 /**
- * Open Builder — editor application.
+ * WP-Start Builder — editor application.
  *
  * Vanilla JS (no build step) so the plugin runs the moment it's dropped into
  * wp-content/plugins. The canvas is a same-origin iframe rendered server-side
@@ -10,7 +10,7 @@
 (function () {
 	'use strict';
 
-	var BOOT = window.OPENB_BOOT || {};
+	var BOOT = window.WPSTART_BUILDER_BOOT || {};
 	var WIDGETS = BOOT.widgets || {};
 
 	/* Inline SVG glyphs for the visual style controls (16px, stroke=currentColor). */
@@ -45,10 +45,10 @@
 	   sel = element inside the node wrapper to edit; field = content key;
 	   html = whether to store innerHTML (rich) or plain text. */
 	var INLINE_EDIT = {
-		heading:  { sel: '.ob-heading__text', field: 'text', html: false },
-		text:     { sel: '.ob-text__content', field: 'text', html: true },
-		button:   { sel: '.ob-button', field: 'text', html: false },
-		icon_box: { sel: '.ob-iconbox__title', field: 'title', html: false }
+		heading:  { sel: '.wpsb-heading__text', field: 'text', html: false },
+		text:     { sel: '.wpsb-text__content', field: 'text', html: true },
+		button:   { sel: '.wpsb-button', field: 'text', html: false },
+		icon_box: { sel: '.wpsb-iconbox__title', field: 'title', html: false }
 	};
 
 	/* ----------------------------------------------------------------------- *
@@ -93,15 +93,15 @@
 
 	// Clipboard persists across pages via localStorage (best-effort).
 	function loadClipboard() {
-		try { return JSON.parse(localStorage.getItem('openb_clipboard') || 'null'); } catch (e) { return null; }
+		try { return JSON.parse(localStorage.getItem('wpstart_builder_clipboard') || 'null'); } catch (e) { return null; }
 	}
 	function saveClipboard(node) {
 		state.clipboard = node;
-		try { localStorage.setItem('openb_clipboard', JSON.stringify(node)); } catch (e) {}
+		try { localStorage.setItem('wpstart_builder_clipboard', JSON.stringify(node)); } catch (e) {}
 	}
 	// Whether the theme header/footer chrome is shown in the canvas (persisted).
 	function loadShowChrome() {
-		try { return localStorage.getItem('openb_show_chrome') !== '0'; } catch (e) { return true; }
+		try { return localStorage.getItem('wpstart_builder_show_chrome') !== '0'; } catch (e) { return true; }
 	}
 
 	/* ----------------------------------------------------------------------- *
@@ -237,13 +237,13 @@
 			if (!res.ok) return;
 			var doc = canvasDoc();
 			if (!doc) return;
-			var dyn = doc.getElementById('openb-dynamic-css');
+			var dyn = doc.getElementById('wpstart-dynamic-css');
 			if (dyn) dyn.textContent = res.data.css || '';
-			var canvas = doc.getElementById('openb-canvas');
+			var canvas = doc.getElementById('wpstart-canvas');
 			if (canvas) {
 				canvas.innerHTML = res.data.html || '';
 				if (!state.tree.length) {
-					canvas.innerHTML = '<div class="openb-canvas-empty">' +
+					canvas.innerHTML = '<div class="wpstart-canvas-empty">' +
 						'Drag a widget here, or click one in the left panel to start building.</div>';
 				}
 			}
@@ -252,7 +252,7 @@
 	}
 
 	function canvasDoc() {
-		var iframe = document.getElementById('openb-canvas-frame');
+		var iframe = document.getElementById('wpstart-canvas-frame');
 		return iframe && iframe.contentDocument ? iframe.contentDocument : null;
 	}
 
@@ -264,33 +264,33 @@
 		if (!doc) return;
 		decorateRegions(doc);
 		// Only decorate nodes inside the editable canvas. Nodes inside the theme
-		// header/footer regions live outside #openb-canvas and are not selectable
+		// header/footer regions live outside #wpstart-canvas and are not selectable
 		// in the page context — they are edited by opening their template.
-		var nodes = doc.querySelectorAll('#openb-canvas [data-ob-id]');
+		var nodes = doc.querySelectorAll('#wpstart-canvas [data-wpsb-id]');
 		Array.prototype.forEach.call(nodes, function (n) {
 			// Nodes rendered inside a Global Block are a reference to another
 			// block's tree, not part of this page — don't make them selectable.
-			var gb = n.closest('.ob-global_block');
+			var gb = n.closest('.wpsb-global_block');
 			if (gb && gb !== n) return;
-			n.classList.add('openb-editable');
-			if (n.getAttribute('data-ob-id') === state.selectedId) n.classList.add('openb-selected');
+			n.classList.add('wpstart-editable');
+			if (n.getAttribute('data-wpsb-id') === state.selectedId) n.classList.add('wpstart-selected');
 			n.addEventListener('click', onCanvasClick);
 			n.addEventListener('dragover', onCanvasDragOver);
 			n.addEventListener('drop', onCanvasDrop);
 			n.addEventListener('dragleave', onCanvasDragLeave);
 			n.addEventListener('contextmenu', onCanvasContextMenu);
-			if (INLINE_EDIT[n.getAttribute('data-ob-type')]) {
-				n.classList.add('openb-inline-editable');
+			if (INLINE_EDIT[n.getAttribute('data-wpsb-type')]) {
+				n.classList.add('wpstart-inline-editable');
 				n.addEventListener('dblclick', onCanvasInlineEdit);
 			}
 		});
 		decorateColumnResizers(doc);
 
-		// Root-level drop when empty or dropping at the end. The #openb-canvas
+		// Root-level drop when empty or dropping at the end. The #wpstart-canvas
 		// container persists across re-renders, so attach its listeners once.
-		var container = doc.getElementById('openb-canvas');
-		if (container && !container.dataset.obBound) {
-			container.dataset.obBound = '1';
+		var container = doc.getElementById('wpstart-canvas');
+		if (container && !container.dataset.wpsbBound) {
+			container.dataset.wpsbBound = '1';
 			container.addEventListener('dragover', onRootDragOver);
 			container.addEventListener('drop', onRootDrop);
 			// Links must never navigate inside the editor canvas.
@@ -311,11 +311,11 @@
 	 * ----------------------------------------------------------------------- */
 	function decorateColumnResizers(doc) {
 		if (BOOT.contentOnly) return; // resizing columns is a layout change
-		Array.prototype.forEach.call(doc.querySelectorAll('#openb-canvas .ob-columns'), function (cols) {
+		Array.prototype.forEach.call(doc.querySelectorAll('#wpstart-canvas .wpsb-columns'), function (cols) {
 			// Drop any handles from a previous decorate pass on this container.
-			Array.prototype.forEach.call(cols.querySelectorAll(':scope > .openb-colresize'), function (h) { h.remove(); });
+			Array.prototype.forEach.call(cols.querySelectorAll(':scope > .wpstart-colresize'), function (h) { h.remove(); });
 			var children = Array.prototype.filter.call(cols.children, function (c) {
-				return c.classList && c.classList.contains('ob-column');
+				return c.classList && c.classList.contains('wpsb-column');
 			});
 			if (children.length < 2) return;
 			var cs = doc.defaultView.getComputedStyle(cols);
@@ -328,7 +328,7 @@
 
 	function makeColumnHandle(doc, cols, colA, colB) {
 		var handle = doc.createElement('div');
-		handle.className = 'openb-colresize';
+		handle.className = 'wpstart-colresize';
 		handle.style.cssText = 'position:absolute;top:0;height:100%;width:14px;transform:translateX(-50%);' +
 			'cursor:col-resize;z-index:30;display:flex;align-items:center;justify-content:center;touch-action:none;';
 		var bar = doc.createElement('div');
@@ -391,7 +391,7 @@
 	function commitColumnWidths(colA, colB) {
 		pushHistory();
 		[colA, colB].forEach(function (colEl) {
-			var id = colEl.getAttribute('data-ob-id');
+			var id = colEl.getAttribute('data-wpsb-id');
 			var hit = id && findNode(id);
 			if (!hit) return;
 			var w = colEl.style.width;
@@ -411,38 +411,38 @@
 	 * ----------------------------------------------------------------------- */
 	function decorateRegions(doc) {
 		applyChromeVisibility(doc);
-		if (doc.body.dataset.obRegionsBound) return;
-		doc.body.dataset.obRegionsBound = '1';
+		if (doc.body.dataset.wpsbRegionsBound) return;
+		doc.body.dataset.wpsbRegionsBound = '1';
 
 		// "Edit Header/Footer": open that template in the builder.
-		Array.prototype.forEach.call(doc.querySelectorAll('[data-ob-edit-region]'), function (btn) {
-			var region = btn.closest('.openb-region');
-			var tplId = region && region.getAttribute('data-ob-template');
+		Array.prototype.forEach.call(doc.querySelectorAll('[data-wpsb-edit-region]'), function (btn) {
+			var region = btn.closest('.wpstart-region');
+			var tplId = region && region.getAttribute('data-wpsb-template');
 			btn.addEventListener('click', function (e) {
 				e.preventDefault(); e.stopPropagation();
 				if (tplId) goToEditor(tplId);
 			});
 		});
 		// Clicking anywhere in a region (not just the badge) also edits it.
-		Array.prototype.forEach.call(doc.querySelectorAll('.openb-region'), function (region) {
-			var tplId = region.getAttribute('data-ob-template');
+		Array.prototype.forEach.call(doc.querySelectorAll('.wpstart-region'), function (region) {
+			var tplId = region.getAttribute('data-wpsb-template');
 			region.addEventListener('click', function (e) {
 				e.preventDefault(); e.stopPropagation();
 				if (tplId) goToEditor(tplId);
 			});
 		});
 		// "+ Add Header/Footer": create the template, then open it.
-		Array.prototype.forEach.call(doc.querySelectorAll('[data-ob-add]'), function (add) {
+		Array.prototype.forEach.call(doc.querySelectorAll('[data-wpsb-add]'), function (add) {
 			add.addEventListener('click', function (e) {
 				e.preventDefault(); e.stopPropagation();
-				createTemplate(add.getAttribute('data-ob-add'));
+				createTemplate(add.getAttribute('data-wpsb-add'));
 			});
 		});
 	}
 
 	function applyChromeVisibility(doc) {
 		doc = doc || canvasDoc();
-		if (doc && doc.body) doc.body.classList.toggle('openb-hide-chrome', !state.showChrome);
+		if (doc && doc.body) doc.body.classList.toggle('wpstart-hide-chrome', !state.showChrome);
 	}
 
 	// Navigate the editor to another post/template, warning about unsaved work.
@@ -450,7 +450,7 @@
 		if (state.dirty && !window.confirm('You have unsaved changes. Leave and discard them?')) return;
 		state.dirty = false;
 		var u = new URL(BOOT.homeUrl || window.location.origin, window.location.origin);
-		u.searchParams.set(BOOT.editQv || 'openb_editor', targetId);
+		u.searchParams.set(BOOT.editQv || 'wpstart_builder_editor', targetId);
 		window.location.href = u.toString();
 	}
 
@@ -469,28 +469,28 @@
 
 	function toggleChrome() {
 		state.showChrome = !state.showChrome;
-		try { localStorage.setItem('openb_show_chrome', state.showChrome ? '1' : '0'); } catch (e) {}
+		try { localStorage.setItem('wpstart_builder_show_chrome', state.showChrome ? '1' : '0'); } catch (e) {}
 		applyChromeVisibility();
-		var btn = document.getElementById('openb-chrome-toggle');
+		var btn = document.getElementById('wpstart-chrome-toggle');
 		if (btn) btn.classList.toggle('is-active', state.showChrome);
 	}
 
 	function onCanvasClick(e) {
 		// While inline-editing this node, let clicks position the caret normally.
-		if (inlineEditing && this.getAttribute('data-ob-id') === inlineEditing.id) return;
+		if (inlineEditing && this.getAttribute('data-wpsb-id') === inlineEditing.id) return;
 		e.stopPropagation();
 		e.preventDefault();
-		var id = this.getAttribute('data-ob-id');
+		var id = this.getAttribute('data-wpsb-id');
 		selectNode(id);
 	}
 
 	function onCanvasContextMenu(e) {
 		e.preventDefault();
 		e.stopPropagation();
-		var id = this.getAttribute('data-ob-id');
+		var id = this.getAttribute('data-wpsb-id');
 		selectNode(id);
 		// Translate iframe-relative coords into the parent document.
-		var frame = document.getElementById('openb-canvas-frame');
+		var frame = document.getElementById('wpstart-canvas-frame');
 		var rect = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
 		showContextMenu(rect.left + e.clientX, rect.top + e.clientY, nodeMenuItems(id));
 	}
@@ -499,8 +499,8 @@
 	function onCanvasInlineEdit(e) {
 		e.preventDefault();
 		e.stopPropagation();
-		var id = this.getAttribute('data-ob-id');
-		var type = this.getAttribute('data-ob-type');
+		var id = this.getAttribute('data-wpsb-id');
+		var type = this.getAttribute('data-wpsb-type');
 		var cfg = INLINE_EDIT[type];
 		if (!cfg) return;
 		var target = this.querySelector(cfg.sel) || this;
@@ -511,7 +511,7 @@
 		finishInlineEdit(); // commit any previous
 		selectNode(id);
 		target.setAttribute('contenteditable', 'true');
-		target.classList.add('openb-editing');
+		target.classList.add('wpstart-editing');
 		target.focus();
 		// Select all text for quick replace.
 		var doc = canvasDoc();
@@ -549,7 +549,7 @@
 		target.removeEventListener('blur', finishInlineEdit);
 		target.removeEventListener('keydown', inlineKeydown);
 		target.removeAttribute('contenteditable');
-		target.classList.remove('openb-editing');
+		target.classList.remove('wpstart-editing');
 
 		if (!ie.cancelled) {
 			var hit = findNode(ie.id);
@@ -572,29 +572,29 @@
 		e.preventDefault();
 		e.stopPropagation();
 		var rect = this.getBoundingClientRect();
-		var type = this.getAttribute('data-ob-type');
+		var type = this.getAttribute('data-wpsb-type');
 		var isContainer = WIDGETS[type] && WIDGETS[type].isContainer;
-		this.classList.remove('openb-drop-before', 'openb-drop-after', 'openb-drop-inside');
+		this.classList.remove('wpstart-drop-before', 'wpstart-drop-after', 'wpstart-drop-inside');
 		var ratio = (e.clientY - rect.top) / rect.height;
 		if (isContainer && ratio > 0.25 && ratio < 0.75) {
-			this.classList.add('openb-drop-inside');
+			this.classList.add('wpstart-drop-inside');
 		} else if (ratio < 0.5) {
-			this.classList.add('openb-drop-before');
+			this.classList.add('wpstart-drop-before');
 		} else {
-			this.classList.add('openb-drop-after');
+			this.classList.add('wpstart-drop-after');
 		}
 	}
 	function onCanvasDragLeave() {
-		this.classList.remove('openb-drop-before', 'openb-drop-after', 'openb-drop-inside');
+		this.classList.remove('wpstart-drop-before', 'wpstart-drop-after', 'wpstart-drop-inside');
 	}
 	function onCanvasDrop(e) {
 		if (!state.drag) return;
 		e.preventDefault();
 		e.stopPropagation();
-		var targetId = this.getAttribute('data-ob-id');
-		var position = this.classList.contains('openb-drop-inside') ? 'inside'
-			: this.classList.contains('openb-drop-before') ? 'before' : 'after';
-		this.classList.remove('openb-drop-before', 'openb-drop-after', 'openb-drop-inside');
+		var targetId = this.getAttribute('data-wpsb-id');
+		var position = this.classList.contains('wpstart-drop-inside') ? 'inside'
+			: this.classList.contains('wpstart-drop-before') ? 'before' : 'after';
+		this.classList.remove('wpstart-drop-before', 'wpstart-drop-after', 'wpstart-drop-inside');
 		applyDrop(targetId, position);
 	}
 	function onRootDragOver(e) {
@@ -604,7 +604,7 @@
 	function onRootDrop(e) {
 		if (!state.drag) return;
 		// Only handle if the drop wasn't already consumed by a node.
-		if (e.target.closest && e.target.closest('[data-ob-id]')) return;
+		if (e.target.closest && e.target.closest('[data-wpsb-id]')) return;
 		e.preventDefault();
 		applyDrop(null, 'inside');
 	}
@@ -634,9 +634,9 @@
 		state.selectedId = id;
 		var doc = canvasDoc();
 		if (doc) {
-			Array.prototype.forEach.call(doc.querySelectorAll('.openb-selected'), function (n) { n.classList.remove('openb-selected'); });
-			var sel = doc.querySelector('#openb-canvas [data-ob-id="' + id + '"]');
-			if (sel) sel.classList.add('openb-selected');
+			Array.prototype.forEach.call(doc.querySelectorAll('.wpstart-selected'), function (n) { n.classList.remove('wpstart-selected'); });
+			var sel = doc.querySelector('#wpstart-canvas [data-wpsb-id="' + id + '"]');
+			if (sel) sel.classList.add('wpstart-selected');
 		}
 		renderInspector();
 		renderLayers();
@@ -647,12 +647,12 @@
 	 * Layout shell
 	 * ----------------------------------------------------------------------- */
 	function buildShell() {
-		var app = document.getElementById('openb-app');
+		var app = document.getElementById('wpstart-app');
 		app.innerHTML = '';
 
 		app.appendChild(buildTopbar());
 
-		var main = el('div', { class: 'openb-main' });
+		var main = el('div', { class: 'wpstart-main' });
 		main.appendChild(buildLeftPanel());
 		main.appendChild(buildCanvasArea());
 		main.appendChild(buildRightResizer());
@@ -666,26 +666,26 @@
 
 	/* Drag handle between the canvas and the inspector panel — lets the panel
 	   be widened (useful for the code editor / rich text controls). A sibling
-	   of #openb-inspector, not a child, so renderInspector()'s innerHTML reset
+	   of #wpstart-inspector, not a child, so renderInspector()'s innerHTML reset
 	   never touches it. Uses Pointer Capture so dragging over the canvas
 	   iframe (a separate document) doesn't interrupt the drag. */
 	function buildRightResizer() {
-		var handle = el('div', { class: 'openb-right-resizer', title: 'Drag to resize' });
+		var handle = el('div', { class: 'wpstart-right-resizer', title: 'Drag to resize' });
 		var dragging = false, startX = 0, startWidth = 0;
 
 		handle.addEventListener('pointerdown', function (e) {
 			e.preventDefault();
-			var panel = document.getElementById('openb-inspector');
+			var panel = document.getElementById('wpstart-inspector');
 			if (!panel) return;
 			dragging = true;
 			startX = e.clientX;
 			startWidth = panel.getBoundingClientRect().width;
 			handle.setPointerCapture(e.pointerId);
-			document.body.classList.add('openb-resizing');
+			document.body.classList.add('wpstart-resizing');
 		});
 		handle.addEventListener('pointermove', function (e) {
 			if (!dragging) return;
-			var panel = document.getElementById('openb-inspector');
+			var panel = document.getElementById('wpstart-inspector');
 			if (!panel) return;
 			var delta = startX - e.clientX; // panel is on the right: dragging left widens it
 			var maxW = Math.min(900, window.innerWidth - 460);
@@ -696,9 +696,9 @@
 		function endDrag() {
 			if (!dragging) return;
 			dragging = false;
-			document.body.classList.remove('openb-resizing');
-			var panel = document.getElementById('openb-inspector');
-			if (panel) { try { localStorage.setItem('openb_inspector_width', String(panel.getBoundingClientRect().width)); } catch (e) {} }
+			document.body.classList.remove('wpstart-resizing');
+			var panel = document.getElementById('wpstart-inspector');
+			if (panel) { try { localStorage.setItem('wpstart_builder_inspector_width', String(panel.getBoundingClientRect().width)); } catch (e) {} }
 		}
 		handle.addEventListener('pointerup', endDrag);
 		handle.addEventListener('pointercancel', endDrag);
@@ -707,9 +707,9 @@
 	}
 	function restoreInspectorWidth() {
 		var saved;
-		try { saved = parseFloat(localStorage.getItem('openb_inspector_width')); } catch (e) {}
+		try { saved = parseFloat(localStorage.getItem('wpstart_builder_inspector_width')); } catch (e) {}
 		if (!saved || saved <= 0) return;
-		var panel = document.getElementById('openb-inspector');
+		var panel = document.getElementById('wpstart-inspector');
 		if (!panel) return;
 		var maxW = Math.min(900, window.innerWidth - 460);
 		var w = Math.max(260, Math.min(maxW, saved));
@@ -725,36 +725,36 @@
 		];
 		var deviceBtns = devices.map(function (d) {
 			return el('button', {
-				class: 'openb-device' + (state.device === d[0] ? ' is-active' : ''),
+				class: 'wpstart-device' + (state.device === d[0] ? ' is-active' : ''),
 				title: d[1], 'data-device': d[0],
 				onclick: function () { setDevice(d[0]); }
 			}, [svg(d[2])]);
 		});
 
-		var saveBtn = el('button', { class: 'openb-btn openb-btn--primary', id: 'openb-save', onclick: save }, ['Save']);
+		var saveBtn = el('button', { class: 'wpstart-btn wpstart-btn--primary', id: 'wpstart-save', onclick: save }, ['Save']);
 
 		// Toggle the theme header/footer chrome in the canvas. Hidden when editing
 		// a template itself (there's no chrome to show around it).
 		var chromeBtn = BOOT.isTemplate ? null : el('button', {
-			class: 'openb-btn' + (state.showChrome ? ' is-active' : ''),
-			id: 'openb-chrome-toggle', title: 'Show/hide theme header & footer', onclick: toggleChrome
+			class: 'wpstart-btn' + (state.showChrome ? ' is-active' : ''),
+			id: 'wpstart-chrome-toggle', title: 'Show/hide theme header & footer', onclick: toggleChrome
 		}, [svg('M2 4h16v4H2zM2 14h16v4H2z'), ' Chrome']);
 
-		return el('div', { class: 'openb-topbar' }, [
-			el('div', { class: 'openb-topbar__left' }, [
-				el('span', { class: 'openb-logo', text: 'Open Builder' }),
-				el('span', { class: 'openb-title', text: BOOT.postTitle || '' })
+		return el('div', { class: 'wpstart-topbar' }, [
+			el('div', { class: 'wpstart-topbar__left' }, [
+				el('span', { class: 'wpstart-logo', text: 'WP-Start Builder' }),
+				el('span', { class: 'wpstart-title', text: BOOT.postTitle || '' })
 			]),
-			el('div', { class: 'openb-topbar__center' }, deviceBtns),
-			el('div', { class: 'openb-topbar__right' }, [
+			el('div', { class: 'wpstart-topbar__center' }, deviceBtns),
+			el('div', { class: 'wpstart-topbar__right' }, [
 				chromeBtn,
-				el('button', { class: 'openb-btn', title: 'Undo', onclick: undo }, [svg('M7 7L3 11l4 4M3 11h10a4 4 0 010 8h-2')]),
-				el('button', { class: 'openb-btn', title: 'Redo', onclick: redo }, [svg('M13 7l4 4-4 4M17 11H7a4 4 0 000 8h2')]),
-				BOOT.contentOnly ? null : el('button', { class: 'openb-btn', title: 'Version History', onclick: openHistory }, [svg('M10 3a8 8 0 108 8M10 3V1M10 3a8 8 0 00-6.3 3M10 6v4l3 2')]),
-				BOOT.contentOnly ? null : el('button', { class: 'openb-btn', title: 'Page Settings', onclick: openPageSettings }, [svg('M10 3l1.5 2.6 3-.5-.5 3L16.5 11l-2.5 1.4.5 3-3-.5L10 17l-1.5-2.6-3 .5.5-3L3.5 9l2.5-1.4-.5-3 3 .5z'), ' Page']),
-				BOOT.contentOnly ? null : el('button', { class: 'openb-btn', title: 'Import / Export JSON', onclick: openImportExport }, [svg('M10 3v10M6 9l4 4 4-4M4 17h12'), ' I/O']),
-				el('a', { class: 'openb-btn', href: BOOT.viewUrl, target: '_blank', rel: 'noopener' }, ['View']),
-				el('a', { class: 'openb-btn', href: BOOT.exitUrl }, ['Exit']),
+				el('button', { class: 'wpstart-btn', title: 'Undo', onclick: undo }, [svg('M7 7L3 11l4 4M3 11h10a4 4 0 010 8h-2')]),
+				el('button', { class: 'wpstart-btn', title: 'Redo', onclick: redo }, [svg('M13 7l4 4-4 4M17 11H7a4 4 0 000 8h2')]),
+				BOOT.contentOnly ? null : el('button', { class: 'wpstart-btn', title: 'Version History', onclick: openHistory }, [svg('M10 3a8 8 0 108 8M10 3V1M10 3a8 8 0 00-6.3 3M10 6v4l3 2')]),
+				BOOT.contentOnly ? null : el('button', { class: 'wpstart-btn', title: 'Page Settings', onclick: openPageSettings }, [svg('M10 3l1.5 2.6 3-.5-.5 3L16.5 11l-2.5 1.4.5 3-3-.5L10 17l-1.5-2.6-3 .5.5-3L3.5 9l2.5-1.4-.5-3 3 .5z'), ' Page']),
+				BOOT.contentOnly ? null : el('button', { class: 'wpstart-btn', title: 'Import / Export JSON', onclick: openImportExport }, [svg('M10 3v10M6 9l4 4 4-4M4 17h12'), ' I/O']),
+				el('a', { class: 'wpstart-btn', href: BOOT.viewUrl, target: '_blank', rel: 'noopener' }, ['View']),
+				el('a', { class: 'wpstart-btn', href: BOOT.exitUrl }, ['Exit']),
 				saveBtn
 			])
 		]);
@@ -762,10 +762,10 @@
 
 	function buildLeftPanel() {
 		var locked = !!BOOT.contentOnly;
-		var panel = el('div', { class: 'openb-left' });
+		var panel = el('div', { class: 'wpstart-left' });
 		// In content-only mode the "add widgets" surface is gone, so Layers (find &
 		// select an element to edit) is the primary tab.
-		var tabs = el('div', { class: 'openb-tabs' }, [
+		var tabs = el('div', { class: 'wpstart-tabs' }, [
 			tabBtn('widgets', 'Widgets', !locked),
 			tabBtn('layers', 'Layers', locked),
 			BOOT.canManage ? tabBtn('globals', 'Globals') : null
@@ -774,29 +774,29 @@
 
 		var widgetsChildren;
 		if (locked) {
-			widgetsChildren = [ el('div', { class: 'openb-locknote' }, [
+			widgetsChildren = [ el('div', { class: 'wpstart-locknote' }, [
 				el('strong', { text: 'Content-only mode' }),
-				el('p', { class: 'openb-hint', text: 'You can edit text, images and links. Adding, deleting or moving elements is turned off. Use the Layers tab to find an element, then click it to edit its content.' })
+				el('p', { class: 'wpstart-hint', text: 'You can edit text, images and links. Adding, deleting or moving elements is turned off. Use the Layers tab to find an element, then click it to edit its content.' })
 			]) ];
 		} else {
 			var widgetSearch = el('input', {
-				class: 'openb-input openb-widgetsearch',
+				class: 'wpstart-input wpstart-widgetsearch',
 				type: 'search',
 				placeholder: 'Search widgets…',
 				'aria-label': 'Search widgets'
 			});
 			widgetSearch.addEventListener('input', function () { filterWidgets(widgetSearch.value); });
 			widgetsChildren = [
-				BOOT.canManage ? el('button', { class: 'openb-btn openb-btn--primary openb-btn--block', onclick: openSiteKitLibrary }, ['✦ Site Kits']) : null,
-				el('button', { class: 'openb-btn openb-btn--block', onclick: openPageTemplateLibrary }, ['⌂ Page Templates']),
-				el('button', { class: 'openb-btn openb-btn--block', onclick: openSectionLibrary }, ['＋ Section Library']),
+				BOOT.canManage ? el('button', { class: 'wpstart-btn wpstart-btn--primary wpstart-btn--block', onclick: openSiteKitLibrary }, ['✦ Site Kits']) : null,
+				el('button', { class: 'wpstart-btn wpstart-btn--block', onclick: openPageTemplateLibrary }, ['⌂ Page Templates']),
+				el('button', { class: 'wpstart-btn wpstart-btn--block', onclick: openSectionLibrary }, ['＋ Section Library']),
 				widgetSearch,
 				buildWidgetList()
 			];
 		}
-		panel.appendChild(el('div', { class: 'openb-tabpane', id: 'pane-widgets', style: locked ? 'display:none' : '' }, widgetsChildren));
-		panel.appendChild(el('div', { class: 'openb-tabpane', id: 'pane-layers', style: locked ? '' : 'display:none' }));
-		if (BOOT.canManage) panel.appendChild(el('div', { class: 'openb-tabpane', id: 'pane-globals', style: 'display:none' }));
+		panel.appendChild(el('div', { class: 'wpstart-tabpane', id: 'pane-widgets', style: locked ? 'display:none' : '' }, widgetsChildren));
+		panel.appendChild(el('div', { class: 'wpstart-tabpane', id: 'pane-layers', style: locked ? '' : 'display:none' }));
+		if (BOOT.canManage) panel.appendChild(el('div', { class: 'wpstart-tabpane', id: 'pane-globals', style: 'display:none' }));
 		if (locked) setTimeout(renderLayers, 0);
 
 		tabs.addEventListener('click', function (e) {
@@ -815,7 +815,7 @@
 		return panel;
 	}
 	function tabBtn(name, label, active) {
-		return el('button', { class: 'openb-tab' + (active ? ' is-active' : ''), 'data-tab': name, text: label });
+		return el('button', { class: 'wpstart-tab' + (active ? ' is-active' : ''), 'data-tab': name, text: label });
 	}
 
 	function buildWidgetList() {
@@ -825,19 +825,19 @@
 			if (type === 'column') return; // columns are created implicitly
 			(groups[w.category] = groups[w.category] || []).push(w);
 		});
-		var wrap = el('div', { class: 'openb-widgetlist' });
+		var wrap = el('div', { class: 'wpstart-widgetlist' });
 		Object.keys(groups).forEach(function (cat) {
-			var group = el('div', { class: 'openb-widgetcat-group' });
-			group.appendChild(el('div', { class: 'openb-widgetcat', text: cat }));
-			var grid = el('div', { class: 'openb-widgetgrid' });
+			var group = el('div', { class: 'wpstart-widgetcat-group' });
+			group.appendChild(el('div', { class: 'wpstart-widgetcat', text: cat }));
+			var grid = el('div', { class: 'wpstart-widgetgrid' });
 			groups[cat].forEach(function (w) {
 				var item = el('div', {
-					class: 'openb-widget', draggable: 'true', title: w.title,
+					class: 'wpstart-widget', draggable: 'true', title: w.title,
 					'data-search': (w.title + ' ' + w.type + ' ' + (w.category || '')).toLowerCase(),
 					onclick: function () { quickAdd(w.type); }
 				}, [
-					el('span', { class: 'openb-widget__icon', html: widgetIcon(w.icon) }),
-					el('span', { class: 'openb-widget__label', text: w.title })
+					el('span', { class: 'wpstart-widget__icon', html: widgetIcon(w.icon) }),
+					el('span', { class: 'wpstart-widget__label', text: w.title })
 				]);
 				item.addEventListener('dragstart', function (e) {
 					state.drag = { mode: 'new', type: w.type };
@@ -849,27 +849,27 @@
 			group.appendChild(grid);
 			wrap.appendChild(group);
 		});
-		wrap.appendChild(el('div', { class: 'openb-widgetlist__empty', style: 'display:none', text: 'No widgets match your search.' }));
+		wrap.appendChild(el('div', { class: 'wpstart-widgetlist__empty', style: 'display:none', text: 'No widgets match your search.' }));
 		return wrap;
 	}
 
 	// Filter the widget panel by name; hides non-matching widgets and any
 	// category that ends up empty. Empty query restores the full list.
 	function filterWidgets(query) {
-		var wrap = document.querySelector('.openb-widgetlist');
+		var wrap = document.querySelector('.wpstart-widgetlist');
 		if (!wrap) return;
 		var q = (query || '').trim().toLowerCase();
 		var anyVisible = false;
-		Array.prototype.forEach.call(wrap.querySelectorAll('.openb-widgetcat-group'), function (group) {
+		Array.prototype.forEach.call(wrap.querySelectorAll('.wpstart-widgetcat-group'), function (group) {
 			var groupVisible = false;
-			Array.prototype.forEach.call(group.querySelectorAll('.openb-widget'), function (item) {
+			Array.prototype.forEach.call(group.querySelectorAll('.wpstart-widget'), function (item) {
 				var match = !q || (item.getAttribute('data-search') || '').indexOf(q) !== -1;
 				item.style.display = match ? '' : 'none';
 				if (match) { groupVisible = true; anyVisible = true; }
 			});
 			group.style.display = groupVisible ? '' : 'none';
 		});
-		var empty = wrap.querySelector('.openb-widgetlist__empty');
+		var empty = wrap.querySelector('.wpstart-widgetlist__empty');
 		if (empty) empty.style.display = anyVisible ? 'none' : '';
 	}
 
@@ -898,16 +898,16 @@
 	}
 
 	function buildCanvasArea() {
-		var area = el('div', { class: 'openb-canvasarea' });
-		var frame = el('iframe', { class: 'openb-canvas-frame', id: 'openb-canvas-frame', src: BOOT.previewUrl });
+		var area = el('div', { class: 'wpstart-canvasarea' });
+		var frame = el('iframe', { class: 'wpstart-canvas-frame', id: 'wpstart-canvas-frame', src: BOOT.previewUrl });
 		frame.addEventListener('load', function () { decorateCanvas(); if (!state.tree.length) renderCanvas(); });
-		area.appendChild(el('div', { class: 'openb-canvas-scroll' }, [frame]));
+		area.appendChild(el('div', { class: 'wpstart-canvas-scroll' }, [frame]));
 		return area;
 	}
 
 	function buildRightPanel() {
-		return el('div', { class: 'openb-right', id: 'openb-inspector' }, [
-			el('div', { class: 'openb-empty', text: 'Select an element to edit its settings.' })
+		return el('div', { class: 'wpstart-right', id: 'wpstart-inspector' }, [
+			el('div', { class: 'wpstart-empty', text: 'Select an element to edit its settings.' })
 		]);
 	}
 
@@ -917,11 +917,11 @@
 	var inspectorTab = 'content';
 
 	function renderInspector() {
-		var panel = document.getElementById('openb-inspector');
+		var panel = document.getElementById('wpstart-inspector');
 		if (!panel) return;
 		panel.innerHTML = '';
 		if (!state.selectedId) {
-			panel.appendChild(el('div', { class: 'openb-empty', text: 'Select an element to edit its settings.' }));
+			panel.appendChild(el('div', { class: 'wpstart-empty', text: 'Select an element to edit its settings.' }));
 			return;
 		}
 		var hit = findNode(state.selectedId);
@@ -932,15 +932,15 @@
 		// Header with element actions. Content-only users get no duplicate/delete,
 		// and are pinned to the Content tab (no Style/Advanced restructuring).
 		if (BOOT.contentOnly) inspectorTab = 'content';
-		panel.appendChild(el('div', { class: 'openb-inspector__head' }, [
-			el('span', { class: 'openb-inspector__title', text: def.title }),
-			BOOT.contentOnly ? null : el('div', { class: 'openb-inspector__acts' }, [
-				el('button', { class: 'openb-iconbtn', title: 'Duplicate', onclick: function () { duplicateNode(node.id); } }, [svg('M6 6h9v9H6zM3 3h9v2H5v7H3z')]),
-				el('button', { class: 'openb-iconbtn', title: 'Delete', onclick: function () { deleteNode(node.id); } }, [svg('M4 5h12M8 5V3h4v2M6 5l1 11h6l1-11')])
+		panel.appendChild(el('div', { class: 'wpstart-inspector__head' }, [
+			el('span', { class: 'wpstart-inspector__title', text: def.title }),
+			BOOT.contentOnly ? null : el('div', { class: 'wpstart-inspector__acts' }, [
+				el('button', { class: 'wpstart-iconbtn', title: 'Duplicate', onclick: function () { duplicateNode(node.id); } }, [svg('M6 6h9v9H6zM3 3h9v2H5v7H3z')]),
+				el('button', { class: 'wpstart-iconbtn', title: 'Delete', onclick: function () { deleteNode(node.id); } }, [svg('M4 5h12M8 5V3h4v2M6 5l1 11h6l1-11')])
 			])
 		]));
 
-		var tabs = el('div', { class: 'openb-subtabs' }, (BOOT.contentOnly ? [
+		var tabs = el('div', { class: 'wpstart-subtabs' }, (BOOT.contentOnly ? [
 			subTab('content', 'Content')
 		] : [
 			subTab('content', 'Content'),
@@ -955,23 +955,23 @@
 			renderInspector();
 		});
 
-		var body = el('div', { class: 'openb-inspector__body' });
+		var body = el('div', { class: 'wpstart-inspector__body' });
 		if (inspectorTab === 'content') body.appendChild(buildContentControls(node, def));
 		else if (inspectorTab === 'style') body.appendChild(buildStyleControls(node));
 		else body.appendChild(buildAdvancedControls(node));
 		panel.appendChild(body);
 	}
 	function subTab(name, label) {
-		return el('button', { class: 'openb-subtab' + (inspectorTab === name ? ' is-active' : ''), 'data-subtab': name, text: label });
+		return el('button', { class: 'wpstart-subtab' + (inspectorTab === name ? ' is-active' : ''), 'data-subtab': name, text: label });
 	}
 
 	// Rebuild the inspector but keep the scroll position (used when a control
 	// change needs to re-render the panel, e.g. switching background Type).
 	function refreshInspectorKeepScroll() {
-		var body = document.querySelector('.openb-inspector__body');
+		var body = document.querySelector('.wpstart-inspector__body');
 		var top = body ? body.scrollTop : 0;
 		renderInspector();
-		var nb = document.querySelector('.openb-inspector__body');
+		var nb = document.querySelector('.wpstart-inspector__body');
 		if (nb) nb.scrollTop = top;
 	}
 
@@ -980,7 +980,7 @@
 		var controls = def.controls || {};
 		var keys = Object.keys(controls);
 		if (!keys.length) {
-			wrap.appendChild(el('p', { class: 'openb-hint', text: 'This element has no content options. Use the Style tab.' }));
+			wrap.appendChild(el('p', { class: 'wpstart-hint', text: 'This element has no content options. Use the Style tab.' }));
 		}
 		keys.forEach(function (key) {
 			var ctrl = controls[key];
@@ -1012,11 +1012,11 @@
 		node.settings.dynamic = (node.settings.dynamic && !Array.isArray(node.settings.dynamic)) ? node.settings.dynamic : {};
 		var isImage = ctrl.type === 'image';
 		var dyn = node.settings.dynamic[key];
-		var wrap = el('div', { class: 'openb-dynfield' });
+		var wrap = el('div', { class: 'wpstart-dynfield' });
 
 		// Header: label + a toggle that switches this field to dynamic.
 		var toggle = el('button', {
-			class: 'openb-dynbtn' + (dyn ? ' is-active' : ''),
+			class: 'wpstart-dynbtn' + (dyn ? ' is-active' : ''),
 			title: dyn ? 'Using dynamic data — click to use a static value' : 'Bind to dynamic data',
 			type: 'button',
 			onclick: function () {
@@ -1031,12 +1031,12 @@
 		}, [svgRaw('<path d="M4 7c0 1.7 3.6 3 8 3s8-1.3 8-3-3.6-3-8-3-8 1.3-8 3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'), ' Dynamic']);
 
 		if (ctrl.label) {
-			wrap.appendChild(el('div', { class: 'openb-dynfield__head' }, [
-				el('label', { class: 'openb-field__label', text: ctrl.label }),
+			wrap.appendChild(el('div', { class: 'wpstart-dynfield__head' }, [
+				el('label', { class: 'wpstart-field__label', text: ctrl.label }),
 				toggle
 			]));
 		} else {
-			wrap.appendChild(el('div', { class: 'openb-dynfield__head' }, [toggle]));
+			wrap.appendChild(el('div', { class: 'wpstart-dynfield__head' }, [toggle]));
 		}
 
 		if (!dyn) {
@@ -1069,12 +1069,12 @@
 	}
 
 	function controlField(ctrl, value, onChange) {
-		var field = el('div', { class: 'openb-field' });
-		if (ctrl.label) field.appendChild(el('label', { class: 'openb-field__label', text: ctrl.label }));
+		var field = el('div', { class: 'wpstart-field' });
+		if (ctrl.label) field.appendChild(el('label', { class: 'wpstart-field__label', text: ctrl.label }));
 		var input;
 		switch (ctrl.type) {
 			case 'textarea':
-				input = el('textarea', { class: 'openb-input', rows: 3 });
+				input = el('textarea', { class: 'wpstart-input', rows: 3 });
 				input.value = value || '';
 				input.addEventListener('input', function () { onChange(input.value); });
 				break;
@@ -1085,12 +1085,12 @@
 				input = richTextControl(value, onChange);
 				break;
 			case 'svg':
-				input = el('textarea', { class: 'openb-input openb-input--mono', rows: 4, spellcheck: 'false', placeholder: '<path d="…"/>' });
+				input = el('textarea', { class: 'wpstart-input wpstart-input--mono', rows: 4, spellcheck: 'false', placeholder: '<path d="…"/>' });
 				input.value = value || '';
 				input.addEventListener('input', function () { onChange(input.value); });
 				break;
 			case 'select':
-				input = el('select', { class: 'openb-input' });
+				input = el('select', { class: 'wpstart-input' });
 				Object.keys(ctrl.choices || {}).forEach(function (k) {
 					var opt = el('option', { value: k, text: ctrl.choices[k] });
 					if (String(value) === k) opt.selected = true;
@@ -1099,23 +1099,23 @@
 				input.addEventListener('change', function () { onChange(input.value); });
 				break;
 			case 'toggle':
-				input = el('label', { class: 'openb-switch' }, []);
+				input = el('label', { class: 'wpstart-switch' }, []);
 				var cb = el('input', { type: 'checkbox' });
 				cb.checked = !!value;
 				cb.addEventListener('change', function () { onChange(cb.checked); });
 				input.appendChild(cb);
-				input.appendChild(el('span', { class: 'openb-switch__slider' }));
+				input.appendChild(el('span', { class: 'wpstart-switch__slider' }));
 				break;
 			case 'color':
 				input = colorControl(value, onChange);
 				break;
 			case 'url':
-				input = el('input', { class: 'openb-input', type: 'text', placeholder: 'https://' });
+				input = el('input', { class: 'wpstart-input', type: 'text', placeholder: 'https://' });
 				input.value = value || '';
 				input.addEventListener('input', function () { onChange(input.value); });
 				break;
 			case 'number':
-				input = el('input', { class: 'openb-input', type: 'number' });
+				input = el('input', { class: 'wpstart-input', type: 'number' });
 				input.value = value != null ? value : '';
 				input.addEventListener('input', function () { onChange(input.value); });
 				break;
@@ -1132,12 +1132,12 @@
 				input = repeaterControl(ctrl, value, onChange);
 				break;
 			default:
-				input = el('input', { class: 'openb-input', type: 'text' });
+				input = el('input', { class: 'wpstart-input', type: 'text' });
 				input.value = value || '';
 				input.addEventListener('input', function () { onChange(input.value); });
 		}
 		field.appendChild(input);
-		if (ctrl.hint) field.appendChild(el('p', { class: 'openb-hint', text: ctrl.hint }));
+		if (ctrl.hint) field.appendChild(el('p', { class: 'wpstart-hint', text: ctrl.hint }));
 		return field;
 	}
 
@@ -1146,12 +1146,12 @@
 	   TinyMCE, whose per-instance init/teardown fights the inspector's frequent
 	   re-renders. Output is wp_kses_post'd server-side on save. */
 	function richTextControl(value, onChange) {
-		var wrap = el('div', { class: 'openb-rte' });
+		var wrap = el('div', { class: 'wpstart-rte' });
 		var codeMode = false;
 
-		var area = el('div', { class: 'openb-rte__area', contenteditable: 'true' });
+		var area = el('div', { class: 'wpstart-rte__area', contenteditable: 'true' });
 		area.innerHTML = value || '';
-		var code = el('textarea', { class: 'openb-input openb-rte__code', rows: 6, spellcheck: 'false' });
+		var code = el('textarea', { class: 'wpstart-input wpstart-rte__code', rows: 6, spellcheck: 'false' });
 		code.value = value || '';
 		code.style.display = 'none';
 
@@ -1161,9 +1161,9 @@
 		function sync() { if (!codeMode) { code.value = area.innerHTML; onChange(area.innerHTML); } }
 		function exec(cmd, arg) { area.focus(); try { document.execCommand(cmd, false, arg || null); } catch (e) {} sync(); }
 
-		var tools = el('div', { class: 'openb-rte__tools' });
+		var tools = el('div', { class: 'wpstart-rte__tools' });
 		function tbtn(html, title, fn) {
-			return el('button', { type: 'button', class: 'openb-rte__btn', title: title, html: html, onclick: fn });
+			return el('button', { type: 'button', class: 'wpstart-rte__btn', title: title, html: html, onclick: fn });
 		}
 		tools.appendChild(tbtn('<b>B</b>', 'Bold', function () { exec('bold'); }));
 		tools.appendChild(tbtn('<i>I</i>', 'Italic', function () { exec('italic'); }));
@@ -1175,11 +1175,11 @@
 		tools.appendChild(tbtn('1.', 'Numbered list', function () { exec('insertOrderedList'); }));
 		tools.appendChild(tbtn('⌫', 'Clear formatting', function () { exec('removeFormat'); }));
 
-		var codeBtn = el('button', { type: 'button', class: 'openb-rte__btn openb-rte__codebtn', title: 'Edit as HTML', html: '&lt;/&gt;' });
+		var codeBtn = el('button', { type: 'button', class: 'wpstart-rte__btn wpstart-rte__codebtn', title: 'Edit as HTML', html: '&lt;/&gt;' });
 		codeBtn.addEventListener('click', function () {
 			codeMode = !codeMode;
 			codeBtn.classList.toggle('is-active', codeMode);
-			Array.prototype.forEach.call(tools.querySelectorAll('.openb-rte__btn'), function (b) {
+			Array.prototype.forEach.call(tools.querySelectorAll('.wpstart-rte__btn'), function (b) {
 				if (b !== codeBtn) b.disabled = codeMode;
 			});
 			if (codeMode) {
@@ -1330,22 +1330,22 @@
 	}
 
 	function codeEditorControl(value, onChange) {
-		var wrap = el('div', { class: 'openb-code' });
+		var wrap = el('div', { class: 'wpstart-code' });
 
 		// Graceful fallback if CodeMirror failed to load (e.g. blocked asset).
 		// WordPress core exposes its CodeMirror build as wp.CodeMirror.
 		var CM = (window.wp && window.wp.CodeMirror) || window.CodeMirror;
-		if (!CM || window.OPENB_CODE_EDITOR === false) {
-			var ta = el('textarea', { class: 'openb-input openb-input--mono', rows: 8 });
+		if (!CM || window.WPSTART_BUILDER_CODE_EDITOR === false) {
+			var ta = el('textarea', { class: 'wpstart-input wpstart-input--mono', rows: 8 });
 			ta.value = value || '';
 			ta.addEventListener('input', function () { onChange(ta.value); });
 			wrap.appendChild(ta);
 			return wrap;
 		}
 
-		var tools = el('div', { class: 'openb-code__tools' });
-		var host = el('div', { class: 'openb-code__host' });
-		var status = el('div', { class: 'openb-code__status' });
+		var tools = el('div', { class: 'wpstart-code__tools' });
+		var host = el('div', { class: 'wpstart-code__host' });
+		var status = el('div', { class: 'wpstart-code__status' });
 		wrap.appendChild(tools);
 		wrap.appendChild(host);
 		wrap.appendChild(status);
@@ -1377,12 +1377,12 @@
 			var res = checkHtml(cm.getValue());
 			status.innerHTML = '';
 			if (res.ok) {
-				status.className = 'openb-code__status is-ok';
+				status.className = 'wpstart-code__status is-ok';
 				status.appendChild(el('span', { text: '✓ No issues found' }));
 			} else {
-				status.className = 'openb-code__status is-error';
+				status.className = 'wpstart-code__status is-error';
 				status.appendChild(el('span', { text: '⚠ Line ' + res.line + ': ' + res.message }));
-				var jump = el('button', { type: 'button', class: 'openb-code__jump', text: 'Jump to line' });
+				var jump = el('button', { type: 'button', class: 'wpstart-code__jump', text: 'Jump to line' });
 				jump.addEventListener('click', function () {
 					cm.setCursor({ line: res.line - 1, ch: 0 });
 					cm.scrollIntoView({ line: res.line - 1, ch: 0 }, 80);
@@ -1399,7 +1399,7 @@
 		runCheck();
 
 		function tbtn(label, title, fn) {
-			return el('button', { type: 'button', class: 'openb-code__btn', title: title, text: label, onclick: fn });
+			return el('button', { type: 'button', class: 'wpstart-code__btn', title: title, text: label, onclick: fn });
 		}
 		tools.appendChild(tbtn('✨ Beautify', 'Reformat and re-indent this code', function () {
 			var pretty = beautifyHtml(cm.getValue());
@@ -1421,19 +1421,19 @@
 	}
 
 	function colorControl(value, onChange) {
-		var wrap = el('div', { class: 'openb-colorctrl' });
+		var wrap = el('div', { class: 'wpstart-colorctrl' });
 		var swatchVal = value || '';
-		var text = el('input', { class: 'openb-input', type: 'text', placeholder: '#000000 or var(--ob-color-primary)' });
+		var text = el('input', { class: 'wpstart-input', type: 'text', placeholder: '#000000 or var(--wpsb-color-primary)' });
 		text.value = swatchVal;
-		var hint = el('p', { class: 'openb-contrast-hint' });
+		var hint = el('p', { class: 'wpstart-contrast-hint' });
 		function update() { onChange(text.value); paintContrast(hint, text.value); }
 		text.addEventListener('input', update);
 		// Brand color swatches.
-		var swatches = el('div', { class: 'openb-swatches' });
+		var swatches = el('div', { class: 'wpstart-swatches' });
 		(state.globals.colors || []).forEach(function (c) {
 			swatches.appendChild(el('button', {
-				class: 'openb-swatch', title: c.name, style: 'background:' + c.value,
-				onclick: function () { text.value = 'var(--ob-color-' + c.id + ')'; update(); }
+				class: 'wpstart-swatch', title: c.name, style: 'background:' + c.value,
+				onclick: function () { text.value = 'var(--wpsb-color-' + c.id + ')'; update(); }
 			}));
 		});
 		wrap.appendChild(text);
@@ -1449,7 +1449,7 @@
 	function resolveColorHex(value) {
 		value = (value || '').trim();
 		if (!value) return null;
-		var m = value.match(/^var\(\s*--ob-color-([a-z0-9_-]+)\s*\)$/i);
+		var m = value.match(/^var\(\s*--wpsb-color-([a-z0-9_-]+)\s*\)$/i);
 		if (m) {
 			var found = (state.globals.colors || []).filter(function (c) { return c.id === m[1]; })[0];
 			value = found ? found.value : '';
@@ -1480,22 +1480,22 @@
 		var black = contrastRatio(rgb, [0, 0, 0]);
 		function tag(label, r) { return label + ' ' + r.toFixed(1) + ':1 ' + (r >= 4.5 ? '✓' : '✗'); }
 		node.textContent = 'Contrast — ' + tag('on white', white) + ' · ' + tag('on black', black);
-		node.className = 'openb-contrast-hint' + ((white >= 4.5 || black >= 4.5) ? '' : ' is-fail');
+		node.className = 'wpstart-contrast-hint' + ((white >= 4.5 || black >= 4.5) ? '' : ' is-fail');
 	}
 
 	function imageControl(value, onChange) {
 		value = value || { id: 0, url: '' };
-		var wrap = el('div', { class: 'openb-imagectrl' });
-		var preview = el('div', { class: 'openb-imagectrl__preview' });
+		var wrap = el('div', { class: 'wpstart-imagectrl' });
+		var preview = el('div', { class: 'wpstart-imagectrl__preview' });
 		function paint() {
 			preview.innerHTML = value.url ? '<img src="' + escapeAttr(value.url) + '" alt="">' : '<span>No image</span>';
 		}
 		paint();
-		var pick = el('button', { class: 'openb-btn openb-btn--block', text: 'Select Image', onclick: function () {
+		var pick = el('button', { class: 'wpstart-btn wpstart-btn--block', text: 'Select Image', onclick: function () {
 			openMedia(function (att) { value = { id: att.id, url: att.url }; paint(); onChange(value); });
 		} });
-		var clear = el('button', { class: 'openb-btn openb-btn--block', text: 'Remove', onclick: function () { value = { id: 0, url: '' }; paint(); onChange(value); } });
-		var urlInput = el('input', { class: 'openb-input', type: 'text', placeholder: 'or paste image URL' });
+		var clear = el('button', { class: 'wpstart-btn wpstart-btn--block', text: 'Remove', onclick: function () { value = { id: 0, url: '' }; paint(); onChange(value); } });
+		var urlInput = el('input', { class: 'wpstart-input', type: 'text', placeholder: 'or paste image URL' });
 		urlInput.value = value.url || '';
 		urlInput.addEventListener('input', function () { value = { id: 0, url: urlInput.value }; onChange(value); });
 		wrap.appendChild(preview);
@@ -1507,20 +1507,20 @@
 
 	function galleryControl(value, onChange) {
 		value = Array.isArray(value) ? value.slice() : [];
-		var wrap = el('div', { class: 'openb-galleryctrl' });
-		var grid = el('div', { class: 'openb-galleryctrl__grid' });
+		var wrap = el('div', { class: 'wpstart-galleryctrl' });
+		var grid = el('div', { class: 'wpstart-galleryctrl__grid' });
 		function paint() {
 			grid.innerHTML = '';
 			value.forEach(function (img, i) {
-				var cell = el('div', { class: 'openb-galleryctrl__cell' }, [
+				var cell = el('div', { class: 'wpstart-galleryctrl__cell' }, [
 					el('img', { src: img.url || '' }),
-					el('button', { class: 'openb-galleryctrl__rm', text: '×', title: 'Remove', onclick: function () { value.splice(i, 1); onChange(value.slice()); paint(); } })
+					el('button', { class: 'wpstart-galleryctrl__rm', text: '×', title: 'Remove', onclick: function () { value.splice(i, 1); onChange(value.slice()); paint(); } })
 				]);
 				grid.appendChild(cell);
 			});
 		}
 		paint();
-		var add = el('button', { class: 'openb-btn openb-btn--block', text: 'Add Images', onclick: function () {
+		var add = el('button', { class: 'wpstart-btn wpstart-btn--block', text: 'Add Images', onclick: function () {
 			openMedia(function (imgs) {
 				(Array.isArray(imgs) ? imgs : [imgs]).forEach(function (im) { value.push({ id: im.id, url: im.url }); });
 				onChange(value.slice()); paint();
@@ -1557,10 +1557,10 @@
 		return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + raw + '</svg>';
 	}
 	function iconControl(ctrl, value, onChange) {
-		var wrap = el('div', { class: 'openb-iconpicker' });
+		var wrap = el('div', { class: 'wpstart-iconpicker' });
 		(ctrl.choices || Object.keys(BOOT.icons || {})).forEach(function (name) {
 			var b = el('button', {
-				class: 'openb-iconpick' + (value === name ? ' is-active' : ''), title: name,
+				class: 'wpstart-iconpick' + (value === name ? ' is-active' : ''), title: name,
 				html: iconSetSvg(name), onclick: function () { onChange(name); refreshInspectorKeepScroll(); }
 			});
 			wrap.appendChild(b);
@@ -1570,14 +1570,14 @@
 
 	function repeaterControl(ctrl, value, onChange) {
 		value = Array.isArray(value) ? value : [];
-		var wrap = el('div', { class: 'openb-repeater' });
+		var wrap = el('div', { class: 'wpstart-repeater' });
 		function redraw() {
 			wrap.innerHTML = '';
 			value.forEach(function (row, i) {
-				var card = el('div', { class: 'openb-repeater__row' });
-				card.appendChild(el('div', { class: 'openb-repeater__rowhead' }, [
+				var card = el('div', { class: 'wpstart-repeater__row' });
+				card.appendChild(el('div', { class: 'wpstart-repeater__rowhead' }, [
 					el('span', { text: (row.label || ('Item ' + (i + 1))) }),
-					el('button', { class: 'openb-iconbtn', title: 'Remove', text: '×', onclick: function () { value.splice(i, 1); onChange(value); redraw(); } })
+					el('button', { class: 'wpstart-iconbtn', title: 'Remove', text: '×', onclick: function () { value.splice(i, 1); onChange(value); redraw(); } })
 				]));
 				Object.keys(ctrl.fields || {}).forEach(function (fk) {
 					var sub = ctrl.fields[fk];
@@ -1585,7 +1585,7 @@
 				});
 				wrap.appendChild(card);
 			});
-			wrap.appendChild(el('button', { class: 'openb-btn openb-btn--block', text: '+ Add Item', onclick: function () {
+			wrap.appendChild(el('button', { class: 'wpstart-btn wpstart-btn--block', text: '+ Add Item', onclick: function () {
 				var blank = {};
 				Object.keys(ctrl.fields || {}).forEach(function (fk) { blank[fk] = ctrl.fields[fk].default != null ? ctrl.fields[fk].default : ''; });
 				value.push(blank); onChange(value); redraw();
@@ -1614,7 +1614,7 @@
 
 		var isContainer = WIDGETS[node.type] && WIDGETS[node.type].isContainer;
 		var wrap = el('div', {});
-		wrap.appendChild(el('div', { class: 'openb-bpnote', text: 'Editing ' + bp + ' — switch device to target tablet/mobile' }));
+		wrap.appendChild(el('div', { class: 'wpstart-bpnote', text: 'Editing ' + bp + ' — switch device to target tablet/mobile' }));
 
 		/* Alignment (horizontal text align for everything; flex both-axis for containers) */
 		var alignRows = [
@@ -1710,25 +1710,25 @@
 				{ val: 'scale(0.97)', title: 'Shrink', text: '⤡' }
 			], function (v) { setHover('transform', v); })
 		]);
-		hoverGroup.insertBefore(el('p', { class: 'openb-hint', text: 'Applies on mouse hover, at every device size.' }), hoverGroup.children[1]);
+		hoverGroup.insertBefore(el('p', { class: 'wpstart-hint', text: 'Applies on mouse hover, at every device size.' }), hoverGroup.children[1]);
 		wrap.appendChild(hoverGroup);
 
 		return wrap;
 	}
 
 	function styleGroup(title, rows) {
-		return el('div', { class: 'openb-stylegroup' }, [el('div', { class: 'openb-stylegroup__title', text: title })].concat(rows));
+		return el('div', { class: 'wpstart-stylegroup' }, [el('div', { class: 'wpstart-stylegroup__title', text: title })].concat(rows));
 	}
 
 	/* ---- Visual control primitives ---- */
 
 	function iconGroupRow(label, value, options, onChange) {
-		var row = el('div', { class: 'openb-field openb-field--row' });
-		row.appendChild(el('label', { class: 'openb-field__label', text: label }));
-		var group = el('div', { class: 'openb-icongroup' });
+		var row = el('div', { class: 'wpstart-field wpstart-field--row' });
+		row.appendChild(el('label', { class: 'wpstart-field__label', text: label }));
+		var group = el('div', { class: 'wpstart-icongroup' });
 		options.forEach(function (opt) {
 			var btn = el('button', {
-				class: 'openb-icongroup__btn' + (String(value) === String(opt.val) ? ' is-active' : ''),
+				class: 'wpstart-icongroup__btn' + (String(value) === String(opt.val) ? ' is-active' : ''),
 				title: opt.title || opt.val,
 				html: opt.svg || '',
 				onclick: function () {
@@ -1759,12 +1759,12 @@
 		opts = opts || {};
 		var units = opts.units || ['px'];
 		var parsed = parseUnit(value, units[0]);
-		var row = el('div', { class: 'openb-field' });
-		row.appendChild(el('label', { class: 'openb-field__label', text: label }));
-		var line = el('div', { class: 'openb-unitline' });
+		var row = el('div', { class: 'wpstart-field' });
+		row.appendChild(el('label', { class: 'wpstart-field__label', text: label }));
+		var line = el('div', { class: 'wpstart-unitline' });
 
-		var slider = el('input', { type: 'range', class: 'openb-slider', min: (opts.min != null ? opts.min : 0), max: (opts.max != null ? opts.max : 100), step: (opts.step || 1) });
-		var num = el('input', { type: 'number', class: 'openb-input openb-input--num', step: (opts.step || 1) });
+		var slider = el('input', { type: 'range', class: 'wpstart-slider', min: (opts.min != null ? opts.min : 0), max: (opts.max != null ? opts.max : 100), step: (opts.step || 1) });
+		var num = el('input', { type: 'number', class: 'wpstart-input wpstart-input--num', step: (opts.step || 1) });
 		var unitSel = null;
 
 		function unit() { return unitSel ? unitSel.value : (parsed.unit || ''); }
@@ -1782,7 +1782,7 @@
 		line.appendChild(num);
 
 		if (!opts.plain && units.length > 1) {
-			unitSel = el('select', { class: 'openb-unitsel' });
+			unitSel = el('select', { class: 'wpstart-unitsel' });
 			units.forEach(function (u) {
 				var o = el('option', { value: u, text: u === '' ? '—' : u });
 				if (u === parsed.unit) o.selected = true;
@@ -1805,18 +1805,18 @@
 		var unit = (cur.find(function (c) { return c.unit && c.unit !== 'px'; }) || cur[0]).unit || 'px';
 		var linked = (cur[0].num !== '' && cur.every(function (c) { return c.num === cur[0].num; }));
 
-		var row = el('div', { class: 'openb-field' });
-		var head = el('div', { class: 'openb-boxhead' }, [
-			el('label', { class: 'openb-field__label', text: label }),
-			el('button', { class: 'openb-link' + (linked ? ' is-on' : ''), title: 'Link sides', html: STYLE_ICON.link })
+		var row = el('div', { class: 'wpstart-field' });
+		var head = el('div', { class: 'wpstart-boxhead' }, [
+			el('label', { class: 'wpstart-field__label', text: label }),
+			el('button', { class: 'wpstart-link' + (linked ? ' is-on' : ''), title: 'Link sides', html: STYLE_ICON.link })
 		]);
 		var linkBtn = head.children[1];
 		row.appendChild(head);
 
-		var grid = el('div', { class: 'openb-boxgrid' });
+		var grid = el('div', { class: 'wpstart-boxgrid' });
 		var inputs = {};
 		sides.forEach(function (s, i) {
-			var input = el('input', { type: 'number', class: 'openb-input openb-input--box', placeholder: s[0].toUpperCase() });
+			var input = el('input', { type: 'number', class: 'wpstart-input wpstart-input--box', placeholder: s[0].toUpperCase() });
 			input.value = cur[i].num;
 			input.title = s;
 			input.addEventListener('input', function () {
@@ -1829,7 +1829,7 @@
 			inputs[s] = input;
 			grid.appendChild(input);
 		});
-		var unitSel = el('select', { class: 'openb-unitsel openb-unitsel--box' });
+		var unitSel = el('select', { class: 'wpstart-unitsel wpstart-unitsel--box' });
 		['px', '%', 'em', 'rem'].forEach(function (u) { var o = el('option', { value: u, text: u }); if (u === unit) o.selected = true; unitSel.appendChild(o); });
 		unitSel.addEventListener('change', function () {
 			sides.forEach(function (s) { if (inputs[s].value !== '') setProp(prefix + '-' + s, inputs[s].value + unitSel.value); });
@@ -1851,18 +1851,18 @@
 	function colorPopoverRow(label, value, onChange) {
 		// Stacked (label above the control) so the inline panel can use full width
 		// and is never clipped by the inspector's scroll container.
-		var row = el('div', { class: 'openb-field' });
-		if (label) row.appendChild(el('label', { class: 'openb-field__label', text: label }));
+		var row = el('div', { class: 'wpstart-field' });
+		if (label) row.appendChild(el('label', { class: 'wpstart-field__label', text: label }));
 		row.appendChild(colorPopover(value, onChange));
 		return row;
 	}
 
 	function colorPopover(value, onChange) {
-		var wrap = el('div', { class: 'openb-colorpop' });
+		var wrap = el('div', { class: 'wpstart-colorpop' });
 
 		// Full-width swatch bar showing the current value; click to expand.
-		var swatch = el('button', { class: 'openb-colorpop__swatch', title: 'Choose color' });
-		var label = el('span', { class: 'openb-colorpop__value' });
+		var swatch = el('button', { class: 'wpstart-colorpop__swatch', title: 'Choose color' });
+		var label = el('span', { class: 'wpstart-colorpop__value' });
 		function paint() {
 			swatch.style.background = value || '';
 			swatch.classList.toggle('is-empty', !value);
@@ -1871,20 +1871,20 @@
 		swatch.appendChild(label);
 
 		// Panel expands INLINE (extends scroll height) instead of overlaying.
-		var pop = el('div', { class: 'openb-colorpop__panel', style: 'display:none' });
-		var native = el('input', { type: 'color', class: 'openb-colorpop__native' });
+		var pop = el('div', { class: 'wpstart-colorpop__panel', style: 'display:none' });
+		var native = el('input', { type: 'color', class: 'wpstart-colorpop__native' });
 		native.value = /^#([0-9a-f]{6})$/i.test(value || '') ? value : '#000000';
 		native.addEventListener('input', function () { value = native.value; paint(); onChange(value); });
-		var text = el('input', { class: 'openb-input', type: 'text', placeholder: '#hex / rgba / var(--ob-color-…)' });
+		var text = el('input', { class: 'wpstart-input', type: 'text', placeholder: '#hex / rgba / var(--wpsb-color-…)' });
 		text.value = value || '';
 		text.addEventListener('input', function () { value = text.value; paint(); onChange(value); });
-		var swatches = el('div', { class: 'openb-swatches' });
+		var swatches = el('div', { class: 'wpstart-swatches' });
 		(state.globals.colors || []).forEach(function (c) {
-			swatches.appendChild(el('button', { class: 'openb-swatch', title: c.name, style: 'background:' + c.value, onclick: function () { value = 'var(--ob-color-' + c.id + ')'; text.value = value; if (/^#([0-9a-f]{6})$/i.test(c.value)) native.value = c.value; paint(); onChange(value); } }));
+			swatches.appendChild(el('button', { class: 'wpstart-swatch', title: c.name, style: 'background:' + c.value, onclick: function () { value = 'var(--wpsb-color-' + c.id + ')'; text.value = value; if (/^#([0-9a-f]{6})$/i.test(c.value)) native.value = c.value; paint(); onChange(value); } }));
 		});
-		var actions = el('div', { class: 'openb-colorpop__actions' }, [
-			el('button', { class: 'openb-btn', text: 'Clear', onclick: function () { value = ''; text.value = ''; paint(); onChange(''); } }),
-			el('button', { class: 'openb-btn openb-btn--primary', text: 'Done', onclick: function () { pop.style.display = 'none'; } })
+		var actions = el('div', { class: 'wpstart-colorpop__actions' }, [
+			el('button', { class: 'wpstart-btn', text: 'Clear', onclick: function () { value = ''; text.value = ''; paint(); onChange(''); } }),
+			el('button', { class: 'wpstart-btn wpstart-btn--primary', text: 'Done', onclick: function () { pop.style.display = 'none'; } })
 		]);
 		pop.appendChild(native); pop.appendChild(text); pop.appendChild(swatches); pop.appendChild(actions);
 
@@ -1930,11 +1930,11 @@
 		wrap.appendChild(numRow('Blur', 'blur', 0, 100));
 		wrap.appendChild(numRow('Spread', 'spread', -50, 50));
 		wrap.appendChild(colorPopoverRow('Color', st.color, function (v) { st.color = v || 'rgba(0,0,0,0.15)'; emit(); }));
-		var insetRow = el('div', { class: 'openb-field openb-field--row' }, [el('label', { class: 'openb-field__label', text: 'Inset' })]);
-		var sw = el('label', { class: 'openb-switch' });
+		var insetRow = el('div', { class: 'wpstart-field wpstart-field--row' }, [el('label', { class: 'wpstart-field__label', text: 'Inset' })]);
+		var sw = el('label', { class: 'wpstart-switch' });
 		var cb = el('input', { type: 'checkbox' }); cb.checked = st.inset;
 		cb.addEventListener('change', function () { st.inset = cb.checked; emit(); });
-		sw.appendChild(cb); sw.appendChild(el('span', { class: 'openb-switch__slider' }));
+		sw.appendChild(cb); sw.appendChild(el('span', { class: 'wpstart-switch__slider' }));
 		insetRow.appendChild(sw);
 		wrap.appendChild(insetRow);
 		return wrap;
@@ -1955,11 +1955,11 @@
 			wrap.appendChild(colorPopoverRow('Color', bg.color || '', function (v) { bg.color = v; commit(); }));
 		} else if (bg.type === 'image') {
 			var img = bg.image || { id: 0, url: '' };
-			var prev = el('div', { class: 'openb-imagectrl__preview' });
+			var prev = el('div', { class: 'wpstart-imagectrl__preview' });
 			function paint() { prev.innerHTML = img.url ? '<img src="' + escapeAttr(img.url) + '" alt="">' : '<span>No image</span>'; }
 			paint();
 			wrap.appendChild(prev);
-			wrap.appendChild(el('button', { class: 'openb-btn openb-btn--block', text: 'Select Image', onclick: function () { openMedia(function (a) { img = { id: a.id, url: a.url }; bg.image = img; paint(); commit(); }); } }));
+			wrap.appendChild(el('button', { class: 'wpstart-btn wpstart-btn--block', text: 'Select Image', onclick: function () { openMedia(function (a) { img = { id: a.id, url: a.url }; bg.image = img; paint(); commit(); }); } }));
 			wrap.appendChild(selectField('Size', bg.size || 'cover', { cover: 'Cover', contain: 'Contain', auto: 'Auto' }, function (v) { bg.size = v; commit(); }));
 			wrap.appendChild(selectField('Position', bg.position || 'center center', {
 				'center center': 'Center', 'top left': 'Top Left', 'top center': 'Top', 'top right': 'Top Right',
@@ -1987,14 +1987,14 @@
 		wrap.appendChild(controlField({ type: 'text', label: 'CSS Classes' }, adv.css_classes, function (v) { adv.css_classes = v; markDirty(); rerender(); }));
 		var cssField = controlField({ type: 'textarea', label: 'Custom CSS (use "selector" for this element)' }, adv.custom_css, function (v) { adv.custom_css = v; markDirty(); rerender(); });
 		wrap.appendChild(cssField);
-		wrap.appendChild(el('p', { class: 'openb-hint', text: 'Example: selector { box-shadow: 0 4px 20px rgba(0,0,0,.1) }' }));
+		wrap.appendChild(el('p', { class: 'wpstart-hint', text: 'Example: selector { box-shadow: 0 4px 20px rgba(0,0,0,.1) }' }));
 
 		// Entrance animation: plays on the live page when the element scrolls into
 		// view. Stored under advanced.animation; the editor canvas intentionally
 		// renders the final (visible) state, so these don't preview in-editor.
 		adv.animation = (adv.animation && !Array.isArray(adv.animation)) ? adv.animation : {};
 		var anim = adv.animation;
-		wrap.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Entrance Animation' }));
+		wrap.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Entrance Animation' }));
 		wrap.appendChild(controlField({ type: 'select', label: 'Animation', choices: {
 			none: 'None', fade: 'Fade In', up: 'Fade Up', down: 'Fade Down', left: 'Fade Left', right: 'Fade Right', zoom: 'Zoom In'
 		} }, anim.type || 'none', function (v) {
@@ -2009,10 +2009,10 @@
 			if (v === '') { delete anim.delay; } else { anim.delay = parseInt(v, 10) || 0; }
 			markDirty();
 		}));
-		wrap.appendChild(el('p', { class: 'openb-hint', text: 'Plays on the live page when scrolled into view. Not previewed in the editor.' }));
+		wrap.appendChild(el('p', { class: 'wpstart-hint', text: 'Plays on the live page when scrolled into view. Not previewed in the editor.' }));
 
 		// Responsive visibility: hide this element on specific devices.
-		wrap.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Responsive Visibility' }));
+		wrap.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Responsive Visibility' }));
 		[['hide_desktop', 'Hide on Desktop'], ['hide_tablet', 'Hide on Tablet'], ['hide_mobile', 'Hide on Mobile']].forEach(function (h) {
 			wrap.appendChild(controlField({ type: 'toggle', label: h[1] }, !!adv[h[0]], function (v) { adv[h[0]] = v; markDirty(); rerender(); }));
 		});
@@ -2028,7 +2028,7 @@
 		if (!pane || pane.style.display === 'none') return;
 		pane.innerHTML = '';
 		if (!state.tree.length) {
-			pane.appendChild(el('p', { class: 'openb-hint', text: 'No elements yet.' }));
+			pane.appendChild(el('p', { class: 'wpstart-hint', text: 'No elements yet.' }));
 			return;
 		}
 		pane.appendChild(buildHeadingAudit());
@@ -2067,21 +2067,21 @@
 		var a = auditHeadings();
 		if (!a.count) return el('span');
 		if (!a.issues.length) {
-			return el('div', { class: 'openb-audit is-ok' }, [el('span', { text: '✓ Heading order looks good (' + a.count + ').' })]);
+			return el('div', { class: 'wpstart-audit is-ok' }, [el('span', { text: '✓ Heading order looks good (' + a.count + ').' })]);
 		}
-		var box = el('div', { class: 'openb-audit is-warn' }, [el('div', { class: 'openb-audit__title', text: '⚠ Heading order' })]);
-		a.issues.forEach(function (msg) { box.appendChild(el('div', { class: 'openb-audit__item', text: msg })); });
+		var box = el('div', { class: 'wpstart-audit is-warn' }, [el('div', { class: 'wpstart-audit__title', text: '⚠ Heading order' })]);
+		a.issues.forEach(function (msg) { box.appendChild(el('div', { class: 'wpstart-audit__item', text: msg })); });
 		return box;
 	}
 	function buildLayerList(nodes, depth) {
-		var ul = el('div', { class: 'openb-layers' });
+		var ul = el('div', { class: 'wpstart-layers' });
 		nodes.forEach(function (n) {
 			var def = WIDGETS[n.type] || { title: n.type, icon: '' };
 			var isContainer = WIDGETS[n.type] && WIDGETS[n.type].isContainer;
 			var hasKids = n.children && n.children.length;
 			var collapsed = !!state.collapsed[n.id];
 
-			var caret = el('span', { class: 'openb-layer__caret' + (hasKids ? '' : ' is-empty') });
+			var caret = el('span', { class: 'wpstart-layer__caret' + (hasKids ? '' : ' is-empty') });
 			if (hasKids) {
 				caret.innerHTML = collapsed ? '▸' : '▾';
 				caret.addEventListener('click', function (e) {
@@ -2093,7 +2093,7 @@
 
 			var locked = !!BOOT.contentOnly;
 			var rowAttrs = {
-				class: 'openb-layer' + (n.id === state.selectedId ? ' is-selected' : ''),
+				class: 'wpstart-layer' + (n.id === state.selectedId ? ' is-selected' : ''),
 				'data-layer-id': n.id,
 				style: 'padding-left:' + (6 + depth * 14) + 'px',
 				onclick: function (e) { e.stopPropagation(); selectNode(n.id); },
@@ -2102,11 +2102,11 @@
 			if (!locked) rowAttrs.draggable = 'true';
 			var row = el('div', rowAttrs, [
 				caret,
-				el('span', { class: 'openb-layer__icon', html: widgetIcon(def.icon) }),
-				el('span', { class: 'openb-layer__name', text: def.title }),
-				locked ? null : el('span', { class: 'openb-layer__acts' }, [
-					el('button', { class: 'openb-iconbtn', title: 'Duplicate', text: '⎘', onclick: function (e) { e.stopPropagation(); duplicateNode(n.id); } }),
-					el('button', { class: 'openb-iconbtn', title: 'Delete', text: '×', onclick: function (e) { e.stopPropagation(); deleteNode(n.id); } })
+				el('span', { class: 'wpstart-layer__icon', html: widgetIcon(def.icon) }),
+				el('span', { class: 'wpstart-layer__name', text: def.title }),
+				locked ? null : el('span', { class: 'wpstart-layer__acts' }, [
+					el('button', { class: 'wpstart-iconbtn', title: 'Duplicate', text: '⎘', onclick: function (e) { e.stopPropagation(); duplicateNode(n.id); } }),
+					el('button', { class: 'wpstart-iconbtn', title: 'Delete', text: '×', onclick: function (e) { e.stopPropagation(); deleteNode(n.id); } })
 				])
 			]);
 
@@ -2159,14 +2159,14 @@
 		var pane = document.getElementById('pane-globals');
 		if (!pane) return;
 		pane.innerHTML = '';
-		pane.appendChild(el('p', { class: 'openb-hint', text: 'Brand settings apply across every page via CSS variables.' }));
+		pane.appendChild(el('p', { class: 'wpstart-hint', text: 'Brand settings apply across every page via CSS variables.' }));
 
 		['colors', 'fonts', 'sizes'].forEach(function (group) {
-			pane.appendChild(el('div', { class: 'openb-widgetcat', text: group.charAt(0).toUpperCase() + group.slice(1) }));
+			pane.appendChild(el('div', { class: 'wpstart-widgetcat', text: group.charAt(0).toUpperCase() + group.slice(1) }));
 			(state.globals[group] || []).forEach(function (item) {
-				var row = el('div', { class: 'openb-field openb-field--inline' });
-				row.appendChild(el('label', { class: 'openb-field__label', text: item.name }));
-				var i = el('input', { class: 'openb-input', type: 'text' });
+				var row = el('div', { class: 'wpstart-field wpstart-field--inline' });
+				row.appendChild(el('label', { class: 'wpstart-field__label', text: item.name }));
+				var i = el('input', { class: 'wpstart-input', type: 'text' });
 				i.value = item.value;
 				i.addEventListener('input', function () { item.value = i.value; });
 				row.appendChild(i);
@@ -2175,14 +2175,14 @@
 		});
 
 		// Site-wide custom CSS.
-		pane.appendChild(el('div', { class: 'openb-widgetcat', text: 'Custom CSS (site-wide)' }));
-		var cssArea = el('textarea', { class: 'openb-input', rows: 8, spellcheck: 'false', placeholder: '/* Applies to every page on the site */' });
+		pane.appendChild(el('div', { class: 'wpstart-widgetcat', text: 'Custom CSS (site-wide)' }));
+		var cssArea = el('textarea', { class: 'wpstart-input', rows: 8, spellcheck: 'false', placeholder: '/* Applies to every page on the site */' });
 		cssArea.value = state.globalCss || '';
 		cssArea.addEventListener('input', function () { state.globalCss = cssArea.value; });
-		pane.appendChild(el('div', { class: 'openb-field' }, [cssArea]));
-		pane.appendChild(el('p', { class: 'openb-hint', text: 'Printed on every front-end page. Sanitized on save (no @import, url() or behaviour hacks).' }));
+		pane.appendChild(el('div', { class: 'wpstart-field' }, [cssArea]));
+		pane.appendChild(el('p', { class: 'wpstart-hint', text: 'Printed on every front-end page. Sanitized on save (no @import, url() or behaviour hacks).' }));
 
-		pane.appendChild(el('button', { class: 'openb-btn openb-btn--primary openb-btn--block', text: 'Save Brand Settings', onclick: saveGlobals }));
+		pane.appendChild(el('button', { class: 'wpstart-btn wpstart-btn--primary wpstart-btn--block', text: 'Save Brand Settings', onclick: saveGlobals }));
 	}
 	function saveGlobals() {
 		api('/global-styles', { styles: state.globals, custom_css: state.globalCss }).then(function (res) {
@@ -2192,7 +2192,7 @@
 				// Reflect site-wide CSS live in the canvas.
 				var doc = canvasDoc();
 				if (doc) {
-					var node = doc.getElementById('openb-global-custom-css');
+					var node = doc.getElementById('wpstart-global-custom-css');
 					if (node) node.textContent = state.globalCss;
 				}
 				renderCanvas();
@@ -2330,14 +2330,14 @@
 
 	function showContextMenu(x, y, items) {
 		closeContextMenu();
-		var menu = el('div', { class: 'openb-ctxmenu', id: 'openb-ctxmenu' });
+		var menu = el('div', { class: 'wpstart-ctxmenu', id: 'wpstart-ctxmenu' });
 		items.forEach(function (it) {
-			if (it.sep) { menu.appendChild(el('div', { class: 'openb-ctxmenu__sep' })); return; }
+			if (it.sep) { menu.appendChild(el('div', { class: 'wpstart-ctxmenu__sep' })); return; }
 			var item = el('button', {
-				class: 'openb-ctxmenu__item' + (it.danger ? ' is-danger' : '') + (it.disabled ? ' is-disabled' : ''),
+				class: 'wpstart-ctxmenu__item' + (it.danger ? ' is-danger' : '') + (it.disabled ? ' is-disabled' : ''),
 				onclick: function () { if (it.disabled) return; closeContextMenu(); it.fn(); }
 			}, [
-				el('span', { class: 'openb-ctxmenu__icon', text: it.icon || '' }),
+				el('span', { class: 'wpstart-ctxmenu__icon', text: it.icon || '' }),
 				el('span', { text: it.label })
 			]);
 			menu.appendChild(item);
@@ -2357,7 +2357,7 @@
 	}
 	function escClose(e) { if (e.key === 'Escape') closeContextMenu(); }
 	function closeContextMenu() {
-		var m = document.getElementById('openb-ctxmenu');
+		var m = document.getElementById('wpstart-ctxmenu');
 		if (m) m.parentNode.removeChild(m);
 		document.removeEventListener('keydown', escClose);
 	}
@@ -2381,10 +2381,10 @@
 
 	function setDevice(device) {
 		state.device = device;
-		Array.prototype.forEach.call(document.querySelectorAll('.openb-device'), function (b) {
+		Array.prototype.forEach.call(document.querySelectorAll('.wpstart-device'), function (b) {
 			b.classList.toggle('is-active', b.getAttribute('data-device') === device);
 		});
-		var area = document.querySelector('.openb-canvas-frame');
+		var area = document.querySelector('.wpstart-canvas-frame');
 		if (area) {
 			area.classList.remove('is-tablet', 'is-mobile');
 			if (device === 'tablet') area.classList.add('is-tablet');
@@ -2404,7 +2404,7 @@
 		// only an explicit `true` (from autosave) counts as silent — otherwise a
 		// manual click would be mistaken for an autosave and skip its snapshot.
 		silent = silent === true;
-		var btn = document.getElementById('openb-save');
+		var btn = document.getElementById('wpstart-save');
 		if (btn && !silent) { btn.disabled = true; btn.textContent = 'Saving…'; }
 		api('/save', {
 			post_id: BOOT.postId,
@@ -2433,8 +2433,8 @@
 	 * ----------------------------------------------------------------------- */
 	function openPageSettings() {
 		var ps = state.pageSettings;
-		var overlay = el('div', { class: 'openb-modal-overlay', onclick: function (e) { if (e.target === overlay) closeModal(); } });
-		var body = el('div', { class: 'openb-modal__body' });
+		var overlay = el('div', { class: 'wpstart-modal-overlay', onclick: function (e) { if (e.target === overlay) closeModal(); } });
+		var body = el('div', { class: 'wpstart-modal__body' });
 
 		// Title
 		var titleField = controlField({ type: 'text', label: 'Page Title' }, state.title, function (v) { state.title = v; markDirty(); });
@@ -2446,54 +2446,54 @@
 		body.appendChild(colorPopoverRow('Page Background', ps.background || '', function (v) { ps.background = v; markDirty(); }));
 		body.appendChild(controlField({ type: 'text', label: 'Body CSS Classes' }, ps.body_classes || '', function (v) { ps.body_classes = v; markDirty(); }));
 
-		body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Custom CSS (page)' }));
+		body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Custom CSS (page)' }));
 		body.appendChild(controlField({ type: 'textarea', label: '' }, ps.custom_css || '', function (v) { ps.custom_css = v; markDirty(); }));
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Applies to this page only. Use normal CSS selectors.' }));
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Applies to this page only. Use normal CSS selectors.' }));
 
 		// SEO — meta title/description + OG image. Defers to a real SEO plugin.
-		body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'SEO' }));
+		body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'SEO' }));
 		if (BOOT.seoActive) {
-			body.appendChild(el('p', { class: 'openb-hint', text: 'An SEO plugin (Yoast / Rank Math / AIOSEO / SEOPress) is active, so Open Builder defers to it — set meta there. These fields are ignored while it is active.' }));
+			body.appendChild(el('p', { class: 'wpstart-hint', text: 'An SEO plugin (Yoast / Rank Math / AIOSEO / SEOPress) is active, so WP-Start Builder defers to it — set meta there. These fields are ignored while it is active.' }));
 		}
 		body.appendChild(controlField({ type: 'text', label: 'Meta Title' }, ps.seo_title || '', function (v) { ps.seo_title = v; markDirty(); }));
 		body.appendChild(controlField({ type: 'textarea', label: 'Meta Description' }, ps.seo_description || '', function (v) { ps.seo_description = v; markDirty(); }));
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Aim for ~50–60 characters for the title and ~150–160 for the description.' }));
-		body.appendChild(el('label', { class: 'openb-field__label', text: 'Social Share Image (OG)' }));
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Aim for ~50–60 characters for the title and ~150–160 for the description.' }));
+		body.appendChild(el('label', { class: 'wpstart-field__label', text: 'Social Share Image (OG)' }));
 		body.appendChild(controlField({ type: 'image', label: '' }, ps.seo_og_image ? { id: 0, url: ps.seo_og_image } : { id: 0, url: '' }, function (v) { ps.seo_og_image = (v && v.url) ? v.url : ''; markDirty(); }));
 
 		if (BOOT.canCustomJs) {
-			body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Custom JS (page)' }));
+			body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Custom JS (page)' }));
 			body.appendChild(controlField({ type: 'textarea', label: '' }, ps.custom_js || '', function (v) { ps.custom_js = v; markDirty(); }));
-			body.appendChild(el('p', { class: 'openb-hint', text: 'Runs in the page footer. No <script> tags needed.' }));
+			body.appendChild(el('p', { class: 'wpstart-hint', text: 'Runs in the page footer. No <script> tags needed.' }));
 		} else {
-			body.appendChild(el('p', { class: 'openb-hint', text: 'Custom JS requires the unfiltered_html capability (administrators on single-site).' }));
+			body.appendChild(el('p', { class: 'wpstart-hint', text: 'Custom JS requires the unfiltered_html capability (administrators on single-site).' }));
 		}
 
-		var modal = el('div', { class: 'openb-modal' }, [
-			el('div', { class: 'openb-modal__head' }, [
-				el('span', { class: 'openb-modal__title', text: 'Page Settings' }),
-				el('button', { class: 'openb-iconbtn', text: '×', title: 'Close', onclick: closeModal })
+		var modal = el('div', { class: 'wpstart-modal' }, [
+			el('div', { class: 'wpstart-modal__head' }, [
+				el('span', { class: 'wpstart-modal__title', text: 'Page Settings' }),
+				el('button', { class: 'wpstart-iconbtn', text: '×', title: 'Close', onclick: closeModal })
 			]),
 			body,
-			el('div', { class: 'openb-modal__foot' }, [
-				el('button', { class: 'openb-btn', onclick: closeModal }, ['Close']),
-				el('button', { class: 'openb-btn openb-btn--primary', onclick: function () { closeModal(); save(); } }, ['Save'])
+			el('div', { class: 'wpstart-modal__foot' }, [
+				el('button', { class: 'wpstart-btn', onclick: closeModal }, ['Close']),
+				el('button', { class: 'wpstart-btn wpstart-btn--primary', onclick: function () { closeModal(); save(); } }, ['Save'])
 			])
 		]);
 		overlay.appendChild(modal);
 		document.body.appendChild(overlay);
 	}
 	function closeModal() {
-		var m = document.querySelector('.openb-modal-overlay');
+		var m = document.querySelector('.wpstart-modal-overlay');
 		if (m) m.parentNode.removeChild(m);
 	}
 
 	function modal(title, bodyEl, footEl) {
-		var overlay = el('div', { class: 'openb-modal-overlay', onclick: function (e) { if (e.target === overlay) closeModal(); } });
-		var m = el('div', { class: 'openb-modal' }, [
-			el('div', { class: 'openb-modal__head' }, [
-				el('span', { class: 'openb-modal__title', text: title }),
-				el('button', { class: 'openb-iconbtn', text: '×', title: 'Close', onclick: closeModal })
+		var overlay = el('div', { class: 'wpstart-modal-overlay', onclick: function (e) { if (e.target === overlay) closeModal(); } });
+		var m = el('div', { class: 'wpstart-modal' }, [
+			el('div', { class: 'wpstart-modal__head' }, [
+				el('span', { class: 'wpstart-modal__title', text: title }),
+				el('button', { class: 'wpstart-iconbtn', text: '×', title: 'Close', onclick: closeModal })
 			]),
 			bodyEl
 		]);
@@ -2514,9 +2514,9 @@
 	 * a chosen one back into the editor as an undoable change.
 	 * ----------------------------------------------------------------------- */
 	function openHistory() {
-		var body = el('div', { class: 'openb-modal__body' });
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Each time you Save, Open Builder records a version. Restore one to roll this page back — you can still Undo afterwards.' }));
-		var listWrap = el('div', { class: 'openb-history' }, [el('p', { class: 'openb-hint', text: 'Loading…' })]);
+		var body = el('div', { class: 'wpstart-modal__body' });
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Each time you Save, WP-Start Builder records a version. Restore one to roll this page back — you can still Undo afterwards.' }));
+		var listWrap = el('div', { class: 'wpstart-history' }, [el('p', { class: 'wpstart-hint', text: 'Loading…' })]);
 		body.appendChild(listWrap);
 		modal('Version History', body);
 
@@ -2524,22 +2524,22 @@
 			listWrap.innerHTML = '';
 			var revs = (res.ok && res.data && res.data.revisions) || [];
 			if (!revs.length) {
-				listWrap.appendChild(el('p', { class: 'openb-hint', text: 'No saved versions yet. Save the page to create your first restore point.' }));
+				listWrap.appendChild(el('p', { class: 'wpstart-hint', text: 'No saved versions yet. Save the page to create your first restore point.' }));
 				return;
 			}
 			revs.forEach(function (rev, i) {
 				var meta = (rev.when ? (rev.when + ' ago') : '') + (rev.author ? ' · ' + rev.author : '');
-				listWrap.appendChild(el('div', { class: 'openb-history__row' }, [
-					el('div', { class: 'openb-history__meta' }, [
-						el('span', { class: 'openb-history__date', text: (i === 0 ? 'Latest — ' : '') + (rev.date || '') }),
-						el('span', { class: 'openb-history__sub', text: meta })
+				listWrap.appendChild(el('div', { class: 'wpstart-history__row' }, [
+					el('div', { class: 'wpstart-history__meta' }, [
+						el('span', { class: 'wpstart-history__date', text: (i === 0 ? 'Latest — ' : '') + (rev.date || '') }),
+						el('span', { class: 'wpstart-history__sub', text: meta })
 					]),
-					el('button', { class: 'openb-btn openb-btn--primary', onclick: function () { restoreRevision(rev.index, rev.date); } }, ['Restore'])
+					el('button', { class: 'wpstart-btn wpstart-btn--primary', onclick: function () { restoreRevision(rev.index, rev.date); } }, ['Restore'])
 				]));
 			});
 		}).catch(function () {
 			listWrap.innerHTML = '';
-			listWrap.appendChild(el('p', { class: 'openb-hint', text: 'Could not load version history.' }));
+			listWrap.appendChild(el('p', { class: 'wpstart-hint', text: 'Could not load version history.' }));
 		});
 	}
 
@@ -2557,31 +2557,31 @@
 	}
 
 	function openImportExport() {
-		var body = el('div', { class: 'openb-modal__body' });
+		var body = el('div', { class: 'wpstart-modal__body' });
 
-		body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Export' }));
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Download or copy this design as JSON to back it up or reuse it on another page or site.' }));
-		var exportText = el('textarea', { class: 'openb-input', rows: 6, readonly: 'readonly' });
+		body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Export' }));
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Download or copy this design as JSON to back it up or reuse it on another page or site.' }));
+		var exportText = el('textarea', { class: 'wpstart-input', rows: 6, readonly: 'readonly' });
 		exportText.value = JSON.stringify(state.tree, null, 2);
-		body.appendChild(el('div', { class: 'openb-field' }, [exportText]));
-		body.appendChild(el('div', { class: 'openb-btnrow' }, [
-			el('button', { class: 'openb-btn openb-btn--primary', onclick: function () {
+		body.appendChild(el('div', { class: 'wpstart-field' }, [exportText]));
+		body.appendChild(el('div', { class: 'wpstart-btnrow' }, [
+			el('button', { class: 'wpstart-btn wpstart-btn--primary', onclick: function () {
 				var blob = new Blob([JSON.stringify(state.tree, null, 2)], { type: 'application/json' });
 				var url = URL.createObjectURL(blob);
 				var a = document.createElement('a');
-				a.href = url; a.download = (slugify(BOOT.postTitle) || 'open-builder') + '.json';
+				a.href = url; a.download = (slugify(BOOT.postTitle) || 'wp-start-builder') + '.json';
 				document.body.appendChild(a); a.click(); a.remove();
 				setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 			} }, ['Download .json']),
-			el('button', { class: 'openb-btn', onclick: function () {
+			el('button', { class: 'wpstart-btn', onclick: function () {
 				exportText.select();
 				try { document.execCommand('copy'); toast('Copied JSON'); } catch (e) { toast('Press Ctrl/Cmd+C to copy', true); }
 			} }, ['Copy'])
 		]));
 
-		body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Import' }));
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Paste exported JSON (or choose a .json file) to replace the current content.' }));
-		var importText = el('textarea', { class: 'openb-input', rows: 6, placeholder: '[ … ]' });
+		body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Import' }));
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Paste exported JSON (or choose a .json file) to replace the current content.' }));
+		var importText = el('textarea', { class: 'wpstart-input', rows: 6, placeholder: '[ … ]' });
 		var fileInput = el('input', { type: 'file', accept: 'application/json,.json' });
 		fileInput.addEventListener('change', function () {
 			var f = fileInput.files && fileInput.files[0];
@@ -2590,12 +2590,12 @@
 			r.onload = function () { importText.value = String(r.result || ''); };
 			r.readAsText(f);
 		});
-		body.appendChild(el('div', { class: 'openb-field' }, [importText]));
-		body.appendChild(el('div', { class: 'openb-field' }, [fileInput]));
+		body.appendChild(el('div', { class: 'wpstart-field' }, [importText]));
+		body.appendChild(el('div', { class: 'wpstart-field' }, [fileInput]));
 
-		var foot = el('div', { class: 'openb-modal__foot' }, [
-			el('button', { class: 'openb-btn', onclick: closeModal }, ['Close']),
-			el('button', { class: 'openb-btn openb-btn--primary', onclick: function () { importJson(importText.value); } }, ['Replace content'])
+		var foot = el('div', { class: 'wpstart-modal__foot' }, [
+			el('button', { class: 'wpstart-btn', onclick: closeModal }, ['Close']),
+			el('button', { class: 'wpstart-btn wpstart-btn--primary', onclick: function () { importJson(importText.value); } }, ['Replace content'])
 		]);
 
 		modal('Import / Export', body, foot);
@@ -2654,12 +2654,12 @@
 	}
 
 	function openSectionLibrary() {
-		var body = el('div', { class: 'openb-modal__body' });
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Insert a ready-made section, then edit its text and styles. It is added at the end of the page.' }));
-		var grid = el('div', { class: 'openb-tpl-grid' });
+		var body = el('div', { class: 'wpstart-modal__body' });
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Insert a ready-made section, then edit its text and styles. It is added at the end of the page.' }));
+		var grid = el('div', { class: 'wpstart-tpl-grid' });
 		SECTION_TEMPLATES.forEach(function (tpl) {
-			grid.appendChild(el('button', { class: 'openb-tpl-card', onclick: function () { insertSectionTemplate(tpl); } }, [
-				el('span', { class: 'openb-tpl-card__name', text: tpl.name })
+			grid.appendChild(el('button', { class: 'wpstart-tpl-card', onclick: function () { insertSectionTemplate(tpl); } }, [
+				el('span', { class: 'wpstart-tpl-card__name', text: tpl.name })
 			]));
 		});
 		body.appendChild(grid);
@@ -2798,7 +2798,7 @@
 							{ type: 'text', content: { text: '<p>Best for getting started.</p>' } },
 							{ type: 'button', content: { text: 'Choose Starter', url: '#contact' } }
 						] },
-						{ type: 'column', style: { desktop: { padding: '32px', 'border-width': '2px', 'border-style': 'solid', 'border-color': 'var(--ob-color-primary)', 'border-radius': '12px', 'text-align': 'center' } }, children: [
+						{ type: 'column', style: { desktop: { padding: '32px', 'border-width': '2px', 'border-style': 'solid', 'border-color': 'var(--wpsb-color-primary)', 'border-radius': '12px', 'text-align': 'center' } }, children: [
 							{ type: 'heading', content: { text: 'Standard', tag: 'h3' } },
 							{ type: 'text', content: { text: '<p>Our most popular plan.</p>' } },
 							{ type: 'button', content: { text: 'Choose Standard', url: '#contact' } }
@@ -2827,13 +2827,13 @@
 	];
 
 	function openPageTemplateLibrary() {
-		var body = el('div', { class: 'openb-modal__body' });
-		body.appendChild(el('p', { class: 'openb-hint', text: 'Replace this page with a ready-made layout, then edit the text, images and styles. This replaces the current page content.' }));
-		var grid = el('div', { class: 'openb-tpl-grid' });
+		var body = el('div', { class: 'wpstart-modal__body' });
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'Replace this page with a ready-made layout, then edit the text, images and styles. This replaces the current page content.' }));
+		var grid = el('div', { class: 'wpstart-tpl-grid' });
 		PAGE_TEMPLATES.forEach(function (tpl) {
-			grid.appendChild(el('button', { class: 'openb-tpl-card', onclick: function () { insertPageTemplate(tpl); } }, [
-				el('span', { class: 'openb-tpl-card__name', text: tpl.name }),
-				el('span', { class: 'openb-tpl-card__desc', text: tpl.description || '' })
+			grid.appendChild(el('button', { class: 'wpstart-tpl-card', onclick: function () { insertPageTemplate(tpl); } }, [
+				el('span', { class: 'wpstart-tpl-card__name', text: tpl.name }),
+				el('span', { class: 'wpstart-tpl-card__desc', text: tpl.description || '' })
 			]));
 		});
 		body.appendChild(grid);
@@ -2890,7 +2890,7 @@
 					] }
 				] }
 			] },
-			footer: { type: 'section', background: { desktop: { type: 'color', color: 'var(--ob-color-dark)' } }, style: { desktop: { 'padding-top': '48px', 'padding-bottom': '48px', 'padding-left': '20px', 'padding-right': '20px', 'text-align': 'center', color: '#ffffff' } }, children: [
+			footer: { type: 'section', background: { desktop: { type: 'color', color: 'var(--wpsb-color-dark)' } }, style: { desktop: { 'padding-top': '48px', 'padding-bottom': '48px', 'padding-left': '20px', 'padding-right': '20px', 'text-align': 'center', color: '#ffffff' } }, children: [
 				{ type: 'site_logo' },
 				{ type: 'text', content: { text: '<p>© Your Company. All rights reserved.</p>' }, style: { desktop: { 'margin-top': '14px', 'margin-bottom': '14px' } } },
 				{ type: 'social_icons', style: { desktop: { display: 'flex', 'justify-content': 'center' } } }
@@ -2906,13 +2906,13 @@
 
 	function openSiteKitLibrary() {
 		if (!BOOT.canManage) { toast('Site Kits require admin access.', true); return; }
-		var body = el('div', { class: 'openb-modal__body' });
-		body.appendChild(el('p', { class: 'openb-hint', text: 'A kit sets your brand colors and fonts, builds a matching header and footer, applies a home layout to this page, and creates About, Services and Contact pages — all at once.' }));
-		var grid = el('div', { class: 'openb-tpl-grid' });
+		var body = el('div', { class: 'wpstart-modal__body' });
+		body.appendChild(el('p', { class: 'wpstart-hint', text: 'A kit sets your brand colors and fonts, builds a matching header and footer, applies a home layout to this page, and creates About, Services and Contact pages — all at once.' }));
+		var grid = el('div', { class: 'wpstart-tpl-grid' });
 		SITE_KITS.forEach(function (kit) {
-			grid.appendChild(el('button', { class: 'openb-tpl-card', onclick: function () { applySiteKit(kit); } }, [
-				el('span', { class: 'openb-tpl-card__name', text: kit.name }),
-				el('span', { class: 'openb-tpl-card__desc', text: kit.description })
+			grid.appendChild(el('button', { class: 'wpstart-tpl-card', onclick: function () { applySiteKit(kit); } }, [
+				el('span', { class: 'wpstart-tpl-card__name', text: kit.name }),
+				el('span', { class: 'wpstart-tpl-card__desc', text: kit.description })
 			]));
 		});
 		body.appendChild(grid);
@@ -2947,41 +2947,41 @@
 		var doc = canvasDoc();
 		if (!doc) return;
 		var css = ':root{';
-		(globals.colors || []).forEach(function (c) { css += '--ob-color-' + c.id + ':' + c.value + ';'; });
-		(globals.fonts || []).forEach(function (f) { css += '--ob-font-' + f.id + ':' + f.value + ';'; });
-		(globals.sizes || []).forEach(function (s) { css += '--ob-size-' + s.id + ':' + s.value + ';'; });
+		(globals.colors || []).forEach(function (c) { css += '--wpsb-color-' + c.id + ':' + c.value + ';'; });
+		(globals.fonts || []).forEach(function (f) { css += '--wpsb-font-' + f.id + ':' + f.value + ';'; });
+		(globals.sizes || []).forEach(function (s) { css += '--wpsb-size-' + s.id + ':' + s.value + ';'; });
 		css += '}';
-		var node = doc.getElementById('openb-kit-vars');
-		if (!node) { node = doc.createElement('style'); node.id = 'openb-kit-vars'; doc.head.appendChild(node); }
+		var node = doc.getElementById('wpstart-kit-vars');
+		if (!node) { node = doc.createElement('style'); node.id = 'wpstart-kit-vars'; doc.head.appendChild(node); }
 		node.textContent = css;
 	}
 
 	function showKitResult(kit, data) {
 		closeModal();
-		var body = el('div', { class: 'openb-modal__body' });
-		body.appendChild(el('p', { class: 'openb-hint', text: '"' + kit.name + '" applied. Your brand colors and this page are updated.' }));
+		var body = el('div', { class: 'wpstart-modal__body' });
+		body.appendChild(el('p', { class: 'wpstart-hint', text: '"' + kit.name + '" applied. Your brand colors and this page are updated.' }));
 		var chrome = data.chrome || {};
 		['header', 'footer'].forEach(function (t) {
 			var s = chrome[t];
 			if (!s) return;
 			var msg = s === 'created' ? ('Created a ' + t) : s === 'kept' ? ('Kept your existing ' + t) : ('Could not create ' + t);
-			body.appendChild(el('div', { class: 'openb-audit ' + (s === 'failed' ? 'is-warn' : 'is-ok') }, [el('span', { text: (s === 'failed' ? '⚠ ' : '✓ ') + msg })]));
+			body.appendChild(el('div', { class: 'wpstart-audit ' + (s === 'failed' ? 'is-warn' : 'is-ok') }, [el('span', { text: (s === 'failed' ? '⚠ ' : '✓ ') + msg })]));
 		});
 		if ((data.pages || []).length) {
-			body.appendChild(el('div', { class: 'openb-stylegroup__title', text: 'Pages created' }));
+			body.appendChild(el('div', { class: 'wpstart-stylegroup__title', text: 'Pages created' }));
 			data.pages.forEach(function (p) {
-				body.appendChild(el('div', { class: 'openb-field openb-field--inline' }, [
-					el('span', { class: 'openb-field__label', text: p.title }),
-					el('span', { class: 'openb-btnrow' }, [
-						el('a', { class: 'openb-btn', href: p.edit_url }, ['Edit']),
-						el('a', { class: 'openb-btn', href: p.view_url, target: '_blank', rel: 'noopener' }, ['View'])
+				body.appendChild(el('div', { class: 'wpstart-field wpstart-field--inline' }, [
+					el('span', { class: 'wpstart-field__label', text: p.title }),
+					el('span', { class: 'wpstart-btnrow' }, [
+						el('a', { class: 'wpstart-btn', href: p.edit_url }, ['Edit']),
+						el('a', { class: 'wpstart-btn', href: p.view_url, target: '_blank', rel: 'noopener' }, ['View'])
 					])
 				]));
 			});
 		}
-		var foot = el('div', { class: 'openb-modal__foot' }, [
-			el('button', { class: 'openb-btn', onclick: closeModal }, ['Close']),
-			el('button', { class: 'openb-btn openb-btn--primary', onclick: function () { window.location.reload(); } }, ['Reload to show header & footer'])
+		var foot = el('div', { class: 'wpstart-modal__foot' }, [
+			el('button', { class: 'wpstart-btn', onclick: closeModal }, ['Close']),
+			el('button', { class: 'wpstart-btn wpstart-btn--primary', onclick: function () { window.location.reload(); } }, ['Reload to show header & footer'])
 		]);
 		modal('Site Kit applied', body, foot);
 	}
@@ -3014,11 +3014,11 @@
 	 * UI atoms
 	 * ----------------------------------------------------------------------- */
 	function svg(path) {
-		return el('span', { class: 'openb-svg', html: '<svg viewBox="0 0 20 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>' });
+		return el('span', { class: 'wpstart-svg', html: '<svg viewBox="0 0 20 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>' });
 	}
 	// Like svg() but accepts raw inner SVG markup (multiple paths) on a 24×24 grid.
 	function svgRaw(inner) {
-		return el('span', { class: 'openb-svg', html: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>' });
+		return el('span', { class: 'wpstart-svg', html: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>' });
 	}
 	function widgetIcon(name) {
 		var icons = {
@@ -3057,12 +3057,12 @@
 
 	var toastTimer;
 	function toast(msg, isError) {
-		var t = document.getElementById('openb-toast');
-		if (!t) { t = el('div', { id: 'openb-toast', class: 'openb-toast' }); document.body.appendChild(t); }
+		var t = document.getElementById('wpstart-toast');
+		if (!t) { t = el('div', { id: 'wpstart-toast', class: 'wpstart-toast' }); document.body.appendChild(t); }
 		t.textContent = msg;
-		t.className = 'openb-toast is-visible' + (isError ? ' is-error' : '');
+		t.className = 'wpstart-toast is-visible' + (isError ? ' is-error' : '');
 		clearTimeout(toastTimer);
-		toastTimer = setTimeout(function () { t.className = 'openb-toast'; }, 2500);
+		toastTimer = setTimeout(function () { t.className = 'wpstart-toast'; }, 2500);
 	}
 
 	/* ----------------------------------------------------------------------- *
@@ -3070,7 +3070,7 @@
 	 * ----------------------------------------------------------------------- */
 	function init() {
 		if (!BOOT.restUrl) {
-			document.getElementById('openb-app').textContent = 'Open Builder failed to load configuration.';
+			document.getElementById('wpstart-app').textContent = 'WP-Start Builder failed to load configuration.';
 			return;
 		}
 		// Load the WP media library into the parent window so the image control

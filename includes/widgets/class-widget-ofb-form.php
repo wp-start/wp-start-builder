@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,13 +19,13 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Ofb_Form extends Abstract_Widget {
 
 	public function type(): string { return 'ofb_form'; }
-	public function title(): string { return __( 'Booking / Advanced Form', 'open-builder' ); }
+	public function title(): string { return __( 'Booking / Advanced Form', 'wp-start-builder' ); }
 	public function category(): string { return 'Marketing'; }
 	public function icon(): string { return 'form'; }
 
 	public function controls(): array {
 		$active  = class_exists( 'OFB_Forms' );
-		$choices = [ '' => __( '— Select a form —', 'open-builder' ) ];
+		$choices = [ '' => __( '— Select a form —', 'wp-start-builder' ) ];
 
 		if ( $active ) {
 			foreach ( \OFB_Forms::all() as $form ) {
@@ -37,13 +37,13 @@ class Widget_Ofb_Form extends Abstract_Widget {
 		return [
 			'form_id' => [
 				'type'    => 'select',
-				'label'   => __( 'Form', 'open-builder' ),
+				'label'   => __( 'Form', 'wp-start-builder' ),
 				'choices' => $choices,
 				'default' => '',
 				'group'   => 'content',
 				'hint'    => $active
-					? __( 'Built with Open Form Builder — supports multi-step, conditional logic, date/time and priced fields.', 'open-builder' )
-					: __( 'Install and activate the Open Form Builder plugin to select a form.', 'open-builder' ),
+					? __( 'Built with Open Form Builder — supports multi-step, conditional logic, date/time and priced fields.', 'wp-start-builder' )
+					: __( 'Install and activate the Open Form Builder plugin to select a form.', 'wp-start-builder' ),
 			],
 		];
 	}
@@ -51,14 +51,14 @@ class Widget_Ofb_Form extends Abstract_Widget {
 	public function render( array $content, string $inner_html, array $node ): string {
 		if ( ! class_exists( 'OFB_Forms' ) ) {
 			return Render_Context::is_editor()
-				? '<div class="openb-ofb-missing">' . esc_html__( 'Open Form Builder is not active. Install and activate it to display this form.', 'open-builder' ) . '</div>'
+				? '<div class="wpstart-ofb-missing">' . esc_html__( 'Open Form Builder is not active. Install and activate it to display this form.', 'wp-start-builder' ) . '</div>'
 				: '';
 		}
 
 		$id = trim( (string) $this->val( $content, 'form_id', '' ) );
 		if ( '' === $id ) {
 			return Render_Context::is_editor()
-				? '<div class="openb-ofb-missing">' . esc_html__( 'Choose a form in the settings panel.', 'open-builder' ) . '</div>'
+				? '<div class="wpstart-ofb-missing">' . esc_html__( 'Choose a form in the settings panel.', 'wp-start-builder' ) . '</div>'
 				: '';
 		}
 

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,14 +16,14 @@ class Widget_Form extends Abstract_Widget {
 	/** Allowed upload extensions for file fields. Filterable. */
 	const ALLOWED_FILE_EXT = [ 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt', 'csv' ];
 
-	/** Max upload size in bytes (5 MB). Filterable via openb_form_max_upload. */
+	/** Max upload size in bytes (5 MB). Filterable via wpstart_builder_form_max_upload. */
 	const MAX_FILE_BYTES = 5242880;
 
 	/** Types whose value is chosen from a comma-separated option list. */
 	const OPTION_TYPES = [ 'select', 'radio', 'checkbox' ];
 
 	public function type(): string { return 'form'; }
-	public function title(): string { return __( 'Form', 'open-builder' ); }
+	public function title(): string { return __( 'Form', 'wp-start-builder' ); }
 	public function category(): string { return 'Marketing'; }
 	public function icon(): string { return 'form'; }
 
@@ -31,7 +31,7 @@ class Widget_Form extends Abstract_Widget {
 		return [
 			'fields' => [
 				'type'    => 'repeater',
-				'label'   => __( 'Fields', 'open-builder' ),
+				'label'   => __( 'Fields', 'wp-start-builder' ),
 				'fields'  => [
 					'label'       => [ 'type' => 'text', 'label' => 'Label', 'default' => 'Name' ],
 					'name'        => [ 'type' => 'text', 'label' => 'Key', 'default' => 'name' ],
@@ -62,52 +62,52 @@ class Widget_Form extends Abstract_Widget {
 			],
 			'submit_label' => [
 				'type'    => 'text',
-				'label'   => __( 'Submit Button', 'open-builder' ),
+				'label'   => __( 'Submit Button', 'wp-start-builder' ),
 				'default' => 'Send Message',
 				'group'   => 'content',
 			],
 			'success_message' => [
 				'type'    => 'text',
-				'label'   => __( 'Success Message', 'open-builder' ),
+				'label'   => __( 'Success Message', 'wp-start-builder' ),
 				'default' => 'Thanks! Your message has been sent.',
 				'group'   => 'content',
 			],
 			'email_to' => [
 				'type'    => 'text',
-				'label'   => __( 'Notification Email', 'open-builder' ),
+				'label'   => __( 'Notification Email', 'wp-start-builder' ),
 				'default' => '',
 				'group'   => 'content',
 			],
 			'redirect_url' => [
 				'type'    => 'text',
-				'label'   => __( 'Redirect URL after submit', 'open-builder' ),
+				'label'   => __( 'Redirect URL after submit', 'wp-start-builder' ),
 				'default' => '',
-				'hint'    => __( 'Leave blank to show the success message instead.', 'open-builder' ),
+				'hint'    => __( 'Leave blank to show the success message instead.', 'wp-start-builder' ),
 				'group'   => 'content',
 			],
 			'webhook_url' => [
 				'type'    => 'text',
-				'label'   => __( 'Webhook URL', 'open-builder' ),
+				'label'   => __( 'Webhook URL', 'wp-start-builder' ),
 				'default' => '',
-				'hint'    => __( 'On submit, the entry is POSTed as JSON to this URL.', 'open-builder' ),
+				'hint'    => __( 'On submit, the entry is POSTed as JSON to this URL.', 'wp-start-builder' ),
 				'group'   => 'content',
 			],
 			'autoresponder' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Send auto-reply to submitter', 'open-builder' ),
+				'label'   => __( 'Send auto-reply to submitter', 'wp-start-builder' ),
 				'default' => false,
-				'hint'    => __( 'Replies to the first email field on the form.', 'open-builder' ),
+				'hint'    => __( 'Replies to the first email field on the form.', 'wp-start-builder' ),
 				'group'   => 'content',
 			],
 			'autoresponder_subject' => [
 				'type'    => 'text',
-				'label'   => __( 'Auto-reply subject', 'open-builder' ),
+				'label'   => __( 'Auto-reply subject', 'wp-start-builder' ),
 				'default' => 'Thanks for your message',
 				'group'   => 'content',
 			],
 			'autoresponder_message' => [
 				'type'    => 'textarea',
-				'label'   => __( 'Auto-reply message', 'open-builder' ),
+				'label'   => __( 'Auto-reply message', 'wp-start-builder' ),
 				'default' => 'Thanks — we received your message and will be in touch soon.',
 				'group'   => 'content',
 			],
@@ -138,17 +138,17 @@ class Widget_Form extends Abstract_Widget {
 		}
 
 		// Per-form nonce so submissions are CSRF-protected.
-		$nonce = wp_create_nonce( 'openb_form_' . $form_id );
+		$nonce = wp_create_nonce( 'wpstart_builder_form_' . $form_id );
 
 		// Optional client-side redirect after a successful submit.
 		$redirect      = trim( (string) $this->val( $content, 'redirect_url', '' ) );
 		$redirect_attr = '' !== $redirect ? sprintf( ' data-redirect="%s"', esc_url( $redirect ) ) : '';
 
 		return sprintf(
-			'<form class="ob-form" data-ob-form="%1$s" data-nonce="%2$s"%5$s>
+			'<form class="wpsb-form" data-wpsb-form="%1$s" data-nonce="%2$s"%5$s>
 				%3$s
-				<div class="ob-form__actions"><button type="submit" class="ob-button ob-button--primary">%4$s</button></div>
-				<div class="ob-form__message" role="status" aria-live="polite"></div>
+				<div class="wpsb-form__actions"><button type="submit" class="wpsb-button wpsb-button--primary">%4$s</button></div>
+				<div class="wpsb-form__message" role="status" aria-live="polite"></div>
 			</form>',
 			esc_attr( $form_id ),
 			esc_attr( $nonce ),
@@ -180,7 +180,7 @@ class Widget_Form extends Abstract_Widget {
 			return sprintf( '<input type="hidden" name="%1$s" value="%2$s" />', esc_attr( $name ), esc_attr( $dval ) );
 		}
 
-		$req_mark = $req ? ' <span class="ob-form__req">*</span>' : '';
+		$req_mark = $req ? ' <span class="wpsb-form__req">*</span>' : '';
 
 		switch ( $ftype ) {
 			case 'textarea':
@@ -188,7 +188,7 @@ class Widget_Form extends Abstract_Widget {
 				break;
 
 			case 'select':
-				$opts = '<option value="">' . esc_html( '' !== $ph ? $ph : __( 'Choose…', 'open-builder' ) ) . '</option>';
+				$opts = '<option value="">' . esc_html( '' !== $ph ? $ph : __( 'Choose…', 'wp-start-builder' ) ) . '</option>';
 				foreach ( $options as $opt ) {
 					$opts .= sprintf( '<option value="%1$s"%2$s>%1$s</option>', esc_attr( $opt ), selected( $dval, $opt, false ) );
 				}
@@ -201,13 +201,13 @@ class Widget_Form extends Abstract_Widget {
 				$in_type   = $is_check ? 'checkbox' : 'radio';
 				$in_name   = $is_check ? $name . '[]' : $name;
 				$defaults  = $is_check ? array_map( 'trim', explode( ',', $dval ) ) : [ $dval ];
-				$group_req = $req ? ' data-ob-required="1"' : '';
+				$group_req = $req ? ' data-wpsb-required="1"' : '';
 				$choices   = '';
 				foreach ( $options as $i => $opt ) {
 					$oid      = $fid . '-' . $i;
 					$checked  = in_array( $opt, $defaults, true ) ? ' checked' : '';
 					$choices .= sprintf(
-						'<label class="ob-form__choice" for="%1$s"><input type="%2$s" id="%1$s" name="%3$s" value="%4$s"%5$s /> <span>%4$s</span></label>',
+						'<label class="wpsb-form__choice" for="%1$s"><input type="%2$s" id="%1$s" name="%3$s" value="%4$s"%5$s /> <span>%4$s</span></label>',
 						esc_attr( $oid ),
 						esc_attr( $in_type ),
 						esc_attr( $in_name ),
@@ -216,7 +216,7 @@ class Widget_Form extends Abstract_Widget {
 					);
 				}
 				return sprintf(
-					'<div class="ob-form__field ob-form__field--%6$s"><span class="ob-form__grouplabel">%1$s%2$s</span><div class="ob-form__choices" role="group" aria-label="%3$s"%4$s>%5$s</div></div>',
+					'<div class="wpsb-form__field wpsb-form__field--%6$s"><span class="wpsb-form__grouplabel">%1$s%2$s</span><div class="wpsb-form__choices" role="group" aria-label="%3$s"%4$s>%5$s</div></div>',
 					$label,
 					$req_mark,
 					esc_attr( wp_strip_all_tags( $field['label'] ?? '' ) ),
@@ -234,7 +234,7 @@ class Widget_Form extends Abstract_Widget {
 				break;
 
 			case 'file':
-				$exts   = (array) apply_filters( 'openb_form_allowed_ext', self::ALLOWED_FILE_EXT );
+				$exts   = (array) apply_filters( 'wpstart_builder_form_allowed_ext', self::ALLOWED_FILE_EXT );
 				$accept = implode( ',', array_map( function ( $e ) { return '.' . ltrim( $e, '.' ); }, $exts ) );
 				$input  = sprintf( '<input type="file" id="%1$s" name="%2$s" accept="%4$s"%3$s />', $fid, esc_attr( $name ), $req_attr, esc_attr( $accept ) );
 				break;
@@ -244,7 +244,7 @@ class Widget_Form extends Abstract_Widget {
 		}
 
 		return sprintf(
-			'<div class="ob-form__field"><label for="%1$s">%2$s%3$s</label>%4$s</div>',
+			'<div class="wpsb-form__field"><label for="%1$s">%2$s%3$s</label>%4$s</div>',
 			$fid,
 			$label,
 			$req_mark,

@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Heading extends Abstract_Widget {
 
 	public function type(): string { return 'heading'; }
-	public function title(): string { return __( 'Heading', 'open-builder' ); }
+	public function title(): string { return __( 'Heading', 'wp-start-builder' ); }
 	public function category(): string { return 'Basic'; }
 	public function icon(): string { return 'heading'; }
 
@@ -14,20 +14,20 @@ class Widget_Heading extends Abstract_Widget {
 		return [
 			'text' => [
 				'type'    => 'text',
-				'label'   => __( 'Text', 'open-builder' ),
+				'label'   => __( 'Text', 'wp-start-builder' ),
 				'default' => 'Your Heading Here',
 				'group'   => 'content',
 			],
 			'tag' => [
 				'type'    => 'select',
-				'label'   => __( 'Tag', 'open-builder' ),
+				'label'   => __( 'Tag', 'wp-start-builder' ),
 				'choices' => [ 'h1' => 'H1', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'h5' => 'H5', 'h6' => 'H6' ],
 				'default' => 'h2',
 				'group'   => 'content',
 			],
 			'link' => [
 				'type'    => 'url',
-				'label'   => __( 'Link', 'open-builder' ),
+				'label'   => __( 'Link', 'wp-start-builder' ),
 				'default' => '',
 				'group'   => 'content',
 			],
@@ -43,6 +43,6 @@ class Widget_Heading extends Abstract_Widget {
 		[ $open, $close ] = $this->link( (string) $this->val( $content, 'link', '' ) );
 		$text = $open . $text . $close;
 
-		return "<{$tag} class=\"ob-heading__text\">{$text}</{$tag}>";
+		return "<{$tag} class=\"wpsb-heading__text\">{$text}</{$tag}>";
 	}
 }

@@ -1,11 +1,11 @@
 /**
- * Open Builder — front-end runtime. Currently handles AJAX form submission
+ * WP-Start Builder — front-end runtime. Currently handles AJAX form submission
  * against the nonce-protected REST endpoint. Kept tiny and dependency-free.
  */
 (function () {
 	'use strict';
 
-	var CFG = window.OPENB_FRONT || {};
+	var CFG = window.WPSTART_BUILDER_FRONT || {};
 
 	function ready(fn) {
 		if (document.readyState !== 'loading') fn();
@@ -13,7 +13,7 @@
 	}
 
 	ready(function () {
-		var forms = document.querySelectorAll('form.ob-form');
+		var forms = document.querySelectorAll('form.wpsb-form');
 		Array.prototype.forEach.call(forms, bindForm);
 
 		initAccordions();
@@ -25,30 +25,30 @@
 		initLightbox();
 	});
 
-	/* ----- Lightbox (galleries with data-ob-lightbox) -----
+	/* ----- Lightbox (galleries with data-wpsb-lightbox) -----
 	   Progressive enhancement over real <a href> links: intercept clicks, show
 	   the full image in an overlay with prev/next/close + keyboard control. */
 	function initLightbox() {
-		var galleries = document.querySelectorAll('.ob-gallery[data-ob-lightbox]');
+		var galleries = document.querySelectorAll('.wpsb-gallery[data-wpsb-lightbox]');
 		if (!galleries.length) return;
 
 		var overlay, imgEl, countEl, items = [], index = 0;
 
 		function build() {
 			overlay = document.createElement('div');
-			overlay.className = 'ob-lightbox';
+			overlay.className = 'wpsb-lightbox';
 			overlay.setAttribute('role', 'dialog');
 			overlay.setAttribute('aria-modal', 'true');
 			overlay.setAttribute('aria-label', 'Image viewer');
 			overlay.hidden = true;
 			imgEl = document.createElement('img');
-			imgEl.className = 'ob-lightbox__img';
+			imgEl.className = 'wpsb-lightbox__img';
 			imgEl.alt = '';
 			countEl = document.createElement('div');
-			countEl.className = 'ob-lightbox__count';
-			var close = btn('ob-lightbox__close', '×', 'Close', hide);
-			var prev = btn('ob-lightbox__prev', '‹', 'Previous', function () { show(index - 1); });
-			var next = btn('ob-lightbox__next', '›', 'Next', function () { show(index + 1); });
+			countEl.className = 'wpsb-lightbox__count';
+			var close = btn('wpsb-lightbox__close', '×', 'Close', hide);
+			var prev = btn('wpsb-lightbox__prev', '‹', 'Previous', function () { show(index - 1); });
+			var next = btn('wpsb-lightbox__next', '›', 'Next', function () { show(index + 1); });
 			overlay.appendChild(imgEl);
 			overlay.appendChild(close);
 			overlay.appendChild(prev);
@@ -59,7 +59,7 @@
 		}
 		function btn(cls, label, aria, fn) {
 			var b = document.createElement('button');
-			b.className = 'ob-lightbox__btn ' + cls;
+			b.className = 'wpsb-lightbox__btn ' + cls;
 			b.type = 'button';
 			b.textContent = label;
 			b.setAttribute('aria-label', aria);
@@ -72,18 +72,18 @@
 			imgEl.src = items[index];
 			countEl.textContent = (index + 1) + ' / ' + items.length;
 			overlay.hidden = false;
-			document.documentElement.classList.add('openb-popup-open');
+			document.documentElement.classList.add('wpstart-popup-open');
 		}
 		function hide() {
 			overlay.hidden = true;
 			imgEl.src = '';
-			document.documentElement.classList.remove('openb-popup-open');
+			document.documentElement.classList.remove('wpstart-popup-open');
 		}
 
 		galleries.forEach(function (gal) {
-			var links = Array.prototype.slice.call(gal.querySelectorAll('.ob-gallery__item[href]'));
+			var links = Array.prototype.slice.call(gal.querySelectorAll('.wpsb-gallery__item[href]'));
 			gal.addEventListener('click', function (e) {
-				var a = e.target.closest('.ob-gallery__item[href]');
+				var a = e.target.closest('.wpsb-gallery__item[href]');
 				if (!a || !gal.contains(a)) return;
 				e.preventDefault();
 				if (!overlay) build();
@@ -101,23 +101,23 @@
 	}
 
 	/* ----- Entrance animations (reveal on scroll) -----
-	   Progressive enhancement: the server emits only data-ob-anim on elements;
+	   Progressive enhancement: the server emits only data-wpsb-anim on elements;
 	   the initial hidden state is applied here in JS, so a no-JS visitor always
 	   sees fully-visible content. Honors prefers-reduced-motion. */
 	function initAnimations() {
-		var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-ob-anim]'));
+		var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-wpsb-anim]'));
 		if (!nodes.length) return;
 
 		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce) return; // leave everything in its natural, visible state
 
 		nodes.forEach(function (el) {
-			var type = el.getAttribute('data-ob-anim') || 'fade';
-			var dur = parseInt(el.getAttribute('data-ob-anim-dur'), 10);
-			var delay = parseInt(el.getAttribute('data-ob-anim-delay'), 10);
-			el.classList.add('ob-anim', 'ob-anim--' + type);
-			if (dur) el.style.setProperty('--ob-anim-dur', dur + 'ms');
-			if (delay) el.style.setProperty('--ob-anim-delay', delay + 'ms');
+			var type = el.getAttribute('data-wpsb-anim') || 'fade';
+			var dur = parseInt(el.getAttribute('data-wpsb-anim-dur'), 10);
+			var delay = parseInt(el.getAttribute('data-wpsb-anim-delay'), 10);
+			el.classList.add('wpsb-anim', 'wpsb-anim--' + type);
+			if (dur) el.style.setProperty('--wpsb-anim-dur', dur + 'ms');
+			if (delay) el.style.setProperty('--wpsb-anim-delay', delay + 'ms');
 		});
 
 		// Use a threshold of ~0 so elements taller than the viewport (e.g. a full
@@ -139,12 +139,12 @@
 
 	/* ----- Accordion ----- */
 	function initAccordions() {
-		document.querySelectorAll('[data-ob-accordion]').forEach(function (acc) {
+		document.querySelectorAll('[data-wpsb-accordion]').forEach(function (acc) {
 			acc.addEventListener('click', function (e) {
-				var header = e.target.closest('.ob-accordion__header');
+				var header = e.target.closest('.wpsb-accordion__header');
 				if (!header || !acc.contains(header)) return;
-				var item = header.closest('.ob-accordion__item');
-				var panel = item.querySelector('.ob-accordion__panel');
+				var item = header.closest('.wpsb-accordion__item');
+				var panel = item.querySelector('.wpsb-accordion__panel');
 				var open = item.classList.toggle('is-open');
 				header.setAttribute('aria-expanded', open ? 'true' : 'false');
 				if (open) { panel.removeAttribute('hidden'); } else { panel.setAttribute('hidden', ''); }
@@ -154,9 +154,9 @@
 
 	/* ----- Tabs ----- */
 	function initTabs() {
-		document.querySelectorAll('[data-ob-tabs]').forEach(function (tabs) {
-			var tabBtns = tabs.querySelectorAll('.ob-tabs__tab');
-			var panels = tabs.querySelectorAll('.ob-tabs__panel');
+		document.querySelectorAll('[data-wpsb-tabs]').forEach(function (tabs) {
+			var tabBtns = tabs.querySelectorAll('.wpsb-tabs__tab');
+			var panels = tabs.querySelectorAll('.wpsb-tabs__panel');
 			function activate(idx) {
 				tabBtns.forEach(function (b, i) {
 					var on = i === idx;
@@ -186,12 +186,12 @@
 
 	/* ----- Video facade (click to load embed) ----- */
 	function initVideoFacades() {
-		document.querySelectorAll('.ob-video__facade').forEach(function (btn) {
+		document.querySelectorAll('.wpsb-video__facade').forEach(function (btn) {
 			btn.addEventListener('click', function () {
-				var src = btn.getAttribute('data-ob-embed');
+				var src = btn.getAttribute('data-wpsb-embed');
 				if (!src) return;
 				var iframe = document.createElement('iframe');
-				iframe.className = 'ob-video__player';
+				iframe.className = 'wpsb-video__player';
 				iframe.setAttribute('src', src + (src.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1');
 				iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
 				iframe.setAttribute('allowfullscreen', '');
@@ -216,7 +216,7 @@
 	}
 
 	function initCounters() {
-		onVisible(Array.prototype.slice.call(document.querySelectorAll('[data-ob-counter]')), function (el) {
+		onVisible(Array.prototype.slice.call(document.querySelectorAll('[data-wpsb-counter]')), function (el) {
 			var start = parseFloat(el.getAttribute('data-start')) || 0;
 			var end = parseFloat(el.getAttribute('data-end')) || 0;
 			var duration = parseInt(el.getAttribute('data-duration'), 10) || 2000;
@@ -235,7 +235,7 @@
 	}
 
 	function initProgress() {
-		onVisible(Array.prototype.slice.call(document.querySelectorAll('[data-ob-progress]')), function (el) {
+		onVisible(Array.prototype.slice.call(document.querySelectorAll('[data-wpsb-progress]')), function (el) {
 			var pct = parseFloat(el.getAttribute('data-percent')) || 0;
 			requestAnimationFrame(function () { el.style.width = Math.max(0, Math.min(100, pct)) + '%'; });
 		});
@@ -246,14 +246,14 @@
 			e.preventDefault();
 			if (form.classList.contains('is-submitting')) return;
 
-			var formId = form.getAttribute('data-ob-form');
+			var formId = form.getAttribute('data-wpsb-form');
 			var nonce = form.getAttribute('data-nonce');
-			var messageEl = form.querySelector('.ob-form__message');
+			var messageEl = form.querySelector('.wpsb-form__message');
 
 			var fields = {};
 			Array.prototype.forEach.call(form.querySelectorAll('input, textarea, select'), function (input) {
 				var name = input.name;
-				if (!name || name === 'ob_hp') return;
+				if (!name || name === 'wpsb_hp') return;
 				if (input.type === 'checkbox') {
 					if (!input.checked) return;
 					// Grouped checkboxes use name="key[]"; collect into an array under "key".
@@ -282,7 +282,7 @@
 			// Client-side required check for radio/checkbox groups (HTML "required"
 			// can't span a group reliably).
 			var groupMiss = [];
-			Array.prototype.forEach.call(form.querySelectorAll('[data-ob-required="1"]'), function (group) {
+			Array.prototype.forEach.call(form.querySelectorAll('[data-wpsb-required="1"]'), function (group) {
 				if (!group.querySelector('input:checked')) {
 					groupMiss.push(group.getAttribute('aria-label') || 'a required field');
 				}
@@ -295,7 +295,7 @@
 			form.classList.add('is-submitting');
 			setMessage(messageEl, '', '');
 
-			var hp = form.querySelector('[name="ob_hp"]') ? form.querySelector('[name="ob_hp"]').value : '';
+			var hp = form.querySelector('[name="wpsb_hp"]') ? form.querySelector('[name="wpsb_hp"]').value : '';
 			var opts;
 			if (fileInputs.length) {
 				// Multipart: carries scalar fields plus the file blobs.
@@ -303,7 +303,7 @@
 				fd.append('form_id', formId);
 				fd.append('post_id', CFG.postId);
 				fd.append('_nonce', nonce);
-				fd.append('ob_hp', hp);
+				fd.append('wpsb_hp', hp);
 				Object.keys(fields).forEach(function (k) {
 					var v = fields[k];
 					if (Array.isArray(v)) v.forEach(function (item) { fd.append('fields[' + k + '][]', item); });
@@ -320,13 +320,22 @@
 						form_id: formId,
 						post_id: CFG.postId,
 						_nonce: nonce,
-						ob_hp: hp,
+						wpsb_hp: hp,
 						fields: fields
 					})
 				};
 			}
 
-			fetch(CFG.restUrl + '/form', opts).then(function (r) {
+			// Always get a fresh token first: the nonce embedded in the HTML may
+			// be stale when the page came from a full-page cache. The embedded
+			// nonce stays as a fallback if the token request fails.
+			fetchToken(formId).then(function (token) {
+				if (token) {
+					if (opts.body instanceof FormData) { opts.body.set('_nonce', token); }
+					else { var b = JSON.parse(opts.body); b._nonce = token; opts.body = JSON.stringify(b); }
+				}
+				return fetch(CFG.restUrl + '/form', opts);
+			}).then(function (r) {
 				return r.json().then(function (j) { return { ok: r.ok, data: j }; });
 			}).then(function (res) {
 				form.classList.remove('is-submitting');
@@ -347,7 +356,7 @@
 		// Add a honeypot field bots tend to fill.
 		var hp = document.createElement('input');
 		hp.type = 'text';
-		hp.name = 'ob_hp';
+		hp.name = 'wpsb_hp';
 		hp.tabIndex = -1;
 		hp.autocomplete = 'off';
 		hp.setAttribute('aria-hidden', 'true');
@@ -355,9 +364,17 @@
 		form.appendChild(hp);
 	}
 
+	function fetchToken(formId) {
+		var url = CFG.restUrl + '/form-token?form_id=' + encodeURIComponent(formId) + '&post_id=' + encodeURIComponent(CFG.postId);
+		return fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+			.then(function (r) { return r.ok ? r.json() : null; })
+			.then(function (j) { return j && j.success ? j.token : null; })
+			.catch(function () { return null; });
+	}
+
 	function setMessage(elm, text, type) {
 		if (!elm) return;
 		elm.textContent = text || '';
-		elm.className = 'ob-form__message' + (type ? ' is-' + type : '');
+		elm.className = 'wpsb-form__message' + (type ? ' is-' + type : '');
 	}
 })();

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest {
 
-	const NS = 'openb/v1';
+	const NS = 'wp-start-builder/v1';
 
 	private $widgets;
 	private $renderer;
@@ -97,6 +97,19 @@ class Rest {
 			],
 		] );
 
+		// Fresh, uncached form token. Full-page caches serve stale HTML whose
+		// embedded nonce may have expired (12-24h) or belong to another session;
+		// the form script fetches a token here right before submitting.
+		register_rest_route( self::NS, '/form-token', [
+			'methods'             => 'GET',
+			'callback'            => [ $this, 'form_token' ],
+			'permission_callback' => '__return_true', // Public; only issues a nonce for an existing, viewable form.
+			'args'                => [
+				'form_id' => [ 'required' => true, 'type' => 'string' ],
+				'post_id' => [ 'required' => true, 'type' => 'integer' ],
+			],
+		] );
+
 		register_rest_route( self::NS, '/form', [
 			'methods'             => 'POST',
 			'callback'            => [ $this, 'submit_form' ],
@@ -143,7 +156,7 @@ class Rest {
 				return new \WP_REST_Response( [
 					'success' => false,
 					'code'    => 'structure_locked',
-					'message' => __( 'Your account can edit content but not change the page layout.', 'open-builder' ),
+					'message' => __( 'Your account can edit content but not change the page layout.', 'wp-start-builder' ),
 				], 403 );
 			}
 		}
@@ -179,12 +192,12 @@ class Rest {
 		// so the History list is a series of deliberate versions, not noise.
 		if ( $request->get_param( 'snapshot' ) ) {
 			$user = wp_get_current_user();
-			Post_Types::push_revision( $post_id, $tree, $user && $user->display_name ? $user->display_name : __( 'Someone', 'open-builder' ) );
+			Post_Types::push_revision( $post_id, $tree, $user && $user->display_name ? $user->display_name : __( 'Someone', 'wp-start-builder' ) );
 		}
 
 		return new \WP_REST_Response( [
 			'success' => true,
-			'message' => __( 'Saved', 'open-builder' ),
+			'message' => __( 'Saved', 'wp-start-builder' ),
 			'tree'    => $tree,
 		], 200 );
 	}
@@ -229,18 +242,18 @@ class Rest {
 		$type  = sanitize_key( (string) $request->get_param( 'type' ) );
 		$types = Theme_Builder::types();
 		if ( ! array_key_exists( $type, $types ) ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Unknown template type.', 'open-builder' ) ], 400 );
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Unknown template type.', 'wp-start-builder' ) ], 400 );
 		}
 
 		$post_id = wp_insert_post( [
 			'post_type'   => Post_Types::CPT_TEMPLATE,
 			'post_status' => 'publish',
 			/* translators: %s: template type label (e.g. Header) */
-			'post_title'  => sprintf( __( '%s — Entire Site', 'open-builder' ), $types[ $type ] ),
+			'post_title'  => sprintf( __( '%s — Entire Site', 'wp-start-builder' ), $types[ $type ] ),
 		], true );
 
 		if ( is_wp_error( $post_id ) || ! $post_id ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Could not create the template.', 'open-builder' ) ], 500 );
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Could not create the template.', 'wp-start-builder' ) ], 500 );
 		}
 
 		update_post_meta( $post_id, Theme_Builder::META_TYPE, $type );
@@ -261,12 +274,12 @@ class Rest {
 	public function create_block( \WP_REST_Request $request ): \WP_REST_Response {
 		$tree = $this->read_tree( $request );
 		if ( empty( $tree ) ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Nothing to save.', 'open-builder' ) ], 400 );
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Nothing to save.', 'wp-start-builder' ) ], 400 );
 		}
 
 		$title = sanitize_text_field( (string) $request->get_param( 'title' ) );
 		if ( '' === $title ) {
-			$title = __( 'Block', 'open-builder' );
+			$title = __( 'Block', 'wp-start-builder' );
 		}
 
 		$post_id = wp_insert_post( [
@@ -276,7 +289,7 @@ class Rest {
 		], true );
 
 		if ( is_wp_error( $post_id ) || ! $post_id ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Could not create the block.', 'open-builder' ) ], 500 );
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Could not create the block.', 'wp-start-builder' ) ], 500 );
 		}
 
 		$css = $this->renderer->compile_css( $tree, $this->globals );
@@ -340,7 +353,7 @@ class Rest {
 				if ( ! is_array( $page ) ) {
 					continue;
 				}
-				$title = sanitize_text_field( (string) ( $page['title'] ?? __( 'Page', 'open-builder' ) ) );
+				$title = sanitize_text_field( (string) ( $page['title'] ?? __( 'Page', 'wp-start-builder' ) ) );
 				$tree  = Security::sanitize_tree( is_array( $page['tree'] ?? null ) ? $page['tree'] : [] );
 				$post_id = wp_insert_post( [
 					'post_type'   => 'page',
@@ -383,7 +396,7 @@ class Rest {
 			'post_type'   => Post_Types::CPT_TEMPLATE,
 			'post_status' => 'publish',
 			/* translators: %s: template type label (e.g. Header) */
-			'post_title'  => sprintf( __( '%s — Entire Site', 'open-builder' ), $types[ $type ] ),
+			'post_title'  => sprintf( __( '%s — Entire Site', 'wp-start-builder' ), $types[ $type ] ),
 		], true );
 		if ( is_wp_error( $post_id ) || ! $post_id ) {
 			return 0;
@@ -423,7 +436,7 @@ class Rest {
 		$index     = (int) $request->get_param( 'index' );
 		$revisions = Post_Types::get_revisions( $post_id );
 		if ( ! isset( $revisions[ $index ] ) || ! is_array( $revisions[ $index ]['tree'] ?? null ) ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Revision not found.', 'open-builder' ) ], 404 );
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Revision not found.', 'wp-start-builder' ) ], 404 );
 		}
 		return new \WP_REST_Response( [
 			'success' => true,
@@ -431,18 +444,45 @@ class Rest {
 		], 200 );
 	}
 
+	/** Issue a fresh form nonce; never cacheable. */
+	public function form_token( \WP_REST_Request $request ): \WP_REST_Response {
+		$form_id = sanitize_text_field( (string) $request->get_param( 'form_id' ) );
+		$post_id = absint( $request->get_param( 'post_id' ) );
+		$post    = get_post( $post_id );
+
+		$no_store = [ 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0, private' ];
+		if ( ! $post || ! is_post_publicly_viewable( $post ) || null === $this->forms->find_form_fields( $post_id, $form_id ) ) {
+			return new \WP_REST_Response( [ 'success' => false ], 404, $no_store );
+		}
+		if ( $this->forms->is_rate_limited( $form_id, 'token' ) ) {
+			return new \WP_REST_Response( [ 'success' => false ], 429, $no_store );
+		}
+		return new \WP_REST_Response(
+			[
+				'success' => true,
+				'token'   => wp_create_nonce( 'wpstart_builder_form_' . $form_id ),
+			],
+			200,
+			$no_store
+		);
+	}
+
 	public function submit_form( \WP_REST_Request $request ): \WP_REST_Response {
 		$form_id = sanitize_text_field( (string) $request->get_param( 'form_id' ) );
 		$post_id = absint( $request->get_param( 'post_id' ) );
 		$nonce   = (string) $request->get_param( '_nonce' );
 
-		if ( ! wp_verify_nonce( $nonce, 'openb_form_' . $form_id ) ) {
-			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Security check failed. Please reload and try again.', 'open-builder' ) ], 403 );
+		if ( ! wp_verify_nonce( $nonce, 'wpstart_builder_form_' . $form_id ) ) {
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Security check failed. Please reload and try again.', 'wp-start-builder' ) ], 403 );
+		}
+
+		if ( $this->forms->is_rate_limited( $form_id ) ) {
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Too many submissions. Please wait a few minutes and try again.', 'wp-start-builder' ) ], 429 );
 		}
 
 		// Honeypot: bots fill hidden fields.
-		if ( '' !== (string) $request->get_param( 'ob_hp' ) ) {
-			return new \WP_REST_Response( [ 'success' => true, 'message' => __( 'Thank you.', 'open-builder' ) ], 200 );
+		if ( '' !== (string) $request->get_param( 'wpsb_hp' ) ) {
+			return new \WP_REST_Response( [ 'success' => true, 'message' => __( 'Thank you.', 'wp-start-builder' ) ], 200 );
 		}
 
 		$fields = (array) $request->get_param( 'fields' );

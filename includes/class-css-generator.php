@@ -1,11 +1,11 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Compiles a node tree into a single CSS string. Each node's styles are scoped
- * to its unique `.ob-{id}` class, with desktop as the base and tablet/mobile
+ * to its unique `.wpsb-{id}` class, with desktop as the base and tablet/mobile
  * emitted inside max-width media queries (mobile-friendly, breakpoint-aware).
  */
 class Css_Generator {
@@ -17,7 +17,7 @@ class Css_Generator {
 	];
 
 	/** Option storing the site's configured breakpoints. */
-	const OPTION_BREAKPOINTS = 'openb_breakpoints';
+	const OPTION_BREAKPOINTS = 'wpstart_builder_breakpoints';
 
 	/** @var Global_Styles */
 	private $globals;
@@ -88,7 +88,7 @@ class Css_Generator {
 			if ( '' === $id ) {
 				continue;
 			}
-			$selector = '.ob-' . $id;
+			$selector = '.wpsb-' . $id;
 
 			// Structural defaults per layout widget.
 			$base .= $this->structural_css( $selector, $type, $settings['content'] ?? [] );
@@ -99,7 +99,7 @@ class Css_Generator {
 			// A column with an explicit width opts out of the equal-share flex
 			// default (see structural_css 'columns' case) so ratios like 30/70 are
 			// possible. !important is needed because the opt-out must beat the
-			// higher-specificity `.ob-{parentId}>.ob-node` rule that sets the
+			// higher-specificity `.wpsb-{parentId}>.wpsb-node` rule that sets the
 			// equal-share default on every child regardless of source order.
 			if ( 'column' === $type ) {
 				$base   .= $this->column_width_override( $selector, $style['desktop'] ?? [] );
@@ -224,7 +224,7 @@ class Css_Generator {
 			case 'columns':
 				$gap = Security::sanitize_css_value( (string) ( $content['gap'] ?? '20px' ) ) ?: '20px';
 				return sprintf(
-					'%1$s{display:flex;flex-wrap:wrap;gap:%2$s;}%1$s>.ob-node{flex:1 1 0;min-width:0;}',
+					'%1$s{display:flex;flex-wrap:wrap;gap:%2$s;}%1$s>.wpsb-node{flex:1 1 0;min-width:0;}',
 					$selector,
 					$gap
 				);
@@ -238,7 +238,7 @@ class Css_Generator {
 	/** Mobile stacking rule for columns, appended globally once. */
 	public function responsive_base(): string {
 		return sprintf(
-			'@media(max-width:%dpx){.ob-columns{flex-direction:column;}.ob-columns>.ob-node{flex-basis:100%%;}}',
+			'@media(max-width:%dpx){.wpsb-columns{flex-direction:column;}.wpsb-columns>.wpsb-node{flex-basis:100%%;}}',
 			$this->bp['mobile']
 		);
 	}

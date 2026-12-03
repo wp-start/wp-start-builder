@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Social_Icons extends Abstract_Widget {
 
 	public function type(): string { return 'social_icons'; }
-	public function title(): string { return __( 'Social Icons', 'open-builder' ); }
+	public function title(): string { return __( 'Social Icons', 'wp-start-builder' ); }
 	public function category(): string { return 'Marketing'; }
 	public function icon(): string { return 'share'; }
 
@@ -31,7 +31,7 @@ class Widget_Social_Icons extends Abstract_Widget {
 		return [
 			'items' => [
 				'type'   => 'repeater',
-				'label'  => __( 'Profiles', 'open-builder' ),
+				'label'  => __( 'Profiles', 'wp-start-builder' ),
 				'fields' => [
 					'network' => [ 'type' => 'select', 'label' => 'Network', 'choices' => array_combine( array_keys( self::networks() ), array_map( 'ucfirst', array_keys( self::networks() ) ) ), 'default' => 'facebook' ],
 					'url'     => [ 'type' => 'url', 'label' => 'URL', 'default' => '#' ],
@@ -45,14 +45,14 @@ class Widget_Social_Icons extends Abstract_Widget {
 			],
 			'shape' => [
 				'type'    => 'select',
-				'label'   => __( 'Shape', 'open-builder' ),
+				'label'   => __( 'Shape', 'wp-start-builder' ),
 				'choices' => [ 'rounded' => 'Rounded', 'circle' => 'Circle', 'square' => 'Square', 'bare' => 'Icon only' ],
 				'default' => 'rounded',
 				'group'   => 'content',
 			],
 			'size' => [
 				'type'    => 'text',
-				'label'   => __( 'Icon Size', 'open-builder' ),
+				'label'   => __( 'Icon Size', 'wp-start-builder' ),
 				'default' => '20px',
 				'group'   => 'content',
 			],
@@ -69,7 +69,7 @@ class Widget_Social_Icons extends Abstract_Widget {
 			return '';
 		}
 
-		$out = sprintf( '<div class="ob-social ob-social--%s">', esc_attr( $shape ) );
+		$out = sprintf( '<div class="wpsb-social wpsb-social--%s">', esc_attr( $shape ) );
 		foreach ( $items as $item ) {
 			$net = sanitize_key( $item['network'] ?? '' );
 			if ( ! isset( $nets[ $net ] ) ) {
@@ -77,7 +77,7 @@ class Widget_Social_Icons extends Abstract_Widget {
 			}
 			$url = (string) ( $item['url'] ?? '#' );
 			$out .= sprintf(
-				'<a class="ob-social__link" href="%1$s" aria-label="%2$s" rel="noopener" target="_blank">'
+				'<a class="wpsb-social__link" href="%1$s" aria-label="%2$s" rel="noopener" target="_blank">'
 				. '<svg width="%3$s" height="%3$s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%4$s</svg></a>',
 				esc_url( $url ),
 				esc_attr( ucfirst( $net ) ),

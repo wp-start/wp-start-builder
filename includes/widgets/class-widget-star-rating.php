@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Star_Rating extends Abstract_Widget {
 
 	public function type(): string { return 'star_rating'; }
-	public function title(): string { return __( 'Star Rating', 'open-builder' ); }
+	public function title(): string { return __( 'Star Rating', 'wp-start-builder' ); }
 	public function category(): string { return 'Marketing'; }
 	public function icon(): string { return 'star'; }
 
@@ -14,19 +14,19 @@ class Widget_Star_Rating extends Abstract_Widget {
 		return [
 			'rating' => [
 				'type'    => 'number',
-				'label'   => __( 'Rating (0–5)', 'open-builder' ),
+				'label'   => __( 'Rating (0–5)', 'wp-start-builder' ),
 				'default' => 5,
 				'group'   => 'content',
 			],
 			'color' => [
 				'type'    => 'color',
-				'label'   => __( 'Star Color', 'open-builder' ),
-				'default' => 'var(--ob-color-accent)',
+				'label'   => __( 'Star Color', 'wp-start-builder' ),
+				'default' => 'var(--wpsb-color-accent)',
 				'group'   => 'content',
 			],
 			'size' => [
 				'type'    => 'text',
-				'label'   => __( 'Size', 'open-builder' ),
+				'label'   => __( 'Size', 'wp-start-builder' ),
 				'default' => '24px',
 				'group'   => 'content',
 			],
@@ -45,17 +45,17 @@ class Widget_Star_Rating extends Abstract_Widget {
 
 		$stars = '';
 		for ( $i = 1; $i <= 5; $i++ ) {
-			$fill = ( $i <= $full ) ? $color : ( ( $i === $full + 1 && $has_half ) ? 'url(#ob-half-' . $i . ')' : 'transparent' );
+			$fill = ( $i <= $full ) ? $color : ( ( $i === $full + 1 && $has_half ) ? 'url(#wpsb-half-' . $i . ')' : 'transparent' );
 			$defs = '';
 			if ( $i === $full + 1 && $has_half ) {
 				$defs = sprintf(
-					'<defs><linearGradient id="ob-half-%1$d"><stop offset="50%%" stop-color="%2$s"/><stop offset="50%%" stop-color="transparent"/></linearGradient></defs>',
+					'<defs><linearGradient id="wpsb-half-%1$d"><stop offset="50%%" stop-color="%2$s"/><stop offset="50%%" stop-color="transparent"/></linearGradient></defs>',
 					$i,
 					esc_attr( $color )
 				);
 			}
 			$stars .= sprintf(
-				'<svg class="ob-stars__star" width="%1$s" height="%1$s" viewBox="0 0 24 24" fill="%2$s" stroke="%3$s" stroke-width="1.5" aria-hidden="true">%4$s%5$s</svg>',
+				'<svg class="wpsb-stars__star" width="%1$s" height="%1$s" viewBox="0 0 24 24" fill="%2$s" stroke="%3$s" stroke-width="1.5" aria-hidden="true">%4$s%5$s</svg>',
 				esc_attr( $size ),
 				$fill,
 				esc_attr( $color ),
@@ -65,8 +65,8 @@ class Widget_Star_Rating extends Abstract_Widget {
 		}
 
 		return sprintf(
-			'<div class="ob-stars" role="img" aria-label="%s">%s</div>',
-			esc_attr( sprintf( /* translators: %s: rating value */ __( 'Rated %s out of 5', 'open-builder' ), $rating ) ),
+			'<div class="wpsb-stars" role="img" aria-label="%s">%s</div>',
+			esc_attr( sprintf( /* translators: %s: rating value */ __( 'Rated %s out of 5', 'wp-start-builder' ), $rating ) ),
 			$stars
 		);
 	}

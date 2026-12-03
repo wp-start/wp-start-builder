@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Icon extends Abstract_Widget {
 
 	public function type(): string { return 'icon'; }
-	public function title(): string { return __( 'Icon', 'open-builder' ); }
+	public function title(): string { return __( 'Icon', 'wp-start-builder' ); }
 	public function category(): string { return 'Basic'; }
 	public function icon(): string { return 'star'; }
 
@@ -92,33 +92,33 @@ class Widget_Icon extends Abstract_Widget {
 		return [
 			'icon' => [
 				'type'    => 'icon',
-				'label'   => __( 'Icon', 'open-builder' ),
+				'label'   => __( 'Icon', 'wp-start-builder' ),
 				'choices' => array_keys( self::set() ),
 				'default' => 'star',
 				'group'   => 'content',
 			],
 			'custom_svg' => [
 				'type'    => 'svg',
-				'label'   => __( 'Custom SVG (optional)', 'open-builder' ),
+				'label'   => __( 'Custom SVG (optional)', 'wp-start-builder' ),
 				'default' => '',
-				'hint'    => __( 'Paste SVG markup to use your own icon. Overrides the picker above. Scripts and links are stripped.', 'open-builder' ),
+				'hint'    => __( 'Paste SVG markup to use your own icon. Overrides the picker above. Scripts and links are stripped.', 'wp-start-builder' ),
 				'group'   => 'content',
 			],
 			'size' => [
 				'type'    => 'text',
-				'label'   => __( 'Size', 'open-builder' ),
+				'label'   => __( 'Size', 'wp-start-builder' ),
 				'default' => '40px',
 				'group'   => 'content',
 			],
 			'color' => [
 				'type'    => 'color',
-				'label'   => __( 'Color', 'open-builder' ),
-				'default' => 'var(--ob-color-primary)',
+				'label'   => __( 'Color', 'wp-start-builder' ),
+				'default' => 'var(--wpsb-color-primary)',
 				'group'   => 'content',
 			],
 			'link' => [
 				'type'    => 'url',
-				'label'   => __( 'Link', 'open-builder' ),
+				'label'   => __( 'Link', 'wp-start-builder' ),
 				'default' => '',
 				'group'   => 'content',
 			],
@@ -136,7 +136,7 @@ class Widget_Icon extends Abstract_Widget {
 		$path   = '' !== $custom ? $custom : ( $set[ $name ] ?? $set['star'] );
 
 		$svg = sprintf(
-			'<svg class="ob-icon__svg" width="%1$s" height="%1$s" viewBox="0 0 24 24" fill="none" stroke="%2$s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%3$s</svg>',
+			'<svg class="wpsb-icon__svg" width="%1$s" height="%1$s" viewBox="0 0 24 24" fill="none" stroke="%2$s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%3$s</svg>',
 			esc_attr( $size ),
 			esc_attr( $color ),
 			$path // Bundled set is trusted; custom is wp_kses-sanitized above.

@@ -1,5 +1,5 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 class Widget_Pricing_Table extends Abstract_Widget {
 
 	public function type(): string { return 'pricing_table'; }
-	public function title(): string { return __( 'Pricing Table', 'open-builder' ); }
+	public function title(): string { return __( 'Pricing Table', 'wp-start-builder' ); }
 	public function category(): string { return 'Marketing'; }
 	public function icon(): string { return 'pricing'; }
 
@@ -22,7 +22,7 @@ class Widget_Pricing_Table extends Abstract_Widget {
 		return [
 			'plans' => [
 				'type'   => 'repeater',
-				'label'  => __( 'Plans', 'open-builder' ),
+				'label'  => __( 'Plans', 'wp-start-builder' ),
 				'fields' => [
 					'name'         => [ 'type' => 'text', 'label' => 'Name', 'default' => 'Plan' ],
 					'price'        => [ 'type' => 'text', 'label' => 'Price', 'default' => '$29' ],
@@ -41,7 +41,7 @@ class Widget_Pricing_Table extends Abstract_Widget {
 			],
 			'columns' => [
 				'type'    => 'select',
-				'label'   => __( 'Columns', 'open-builder' ),
+				'label'   => __( 'Columns', 'wp-start-builder' ),
 				'choices' => [ '2' => '2', '3' => '3', '4' => '4' ],
 				'default' => '3',
 				'group'   => 'content',
@@ -54,7 +54,7 @@ class Widget_Pricing_Table extends Abstract_Widget {
 		$columns = max( 2, min( 4, (int) ( $content['columns'] ?? 3 ) ) );
 
 		if ( empty( $plans ) ) {
-			return '<div class="ob-image__placeholder">' . esc_html__( 'Add plans in the settings panel.', 'open-builder' ) . '</div>';
+			return '<div class="wpsb-image__placeholder">' . esc_html__( 'Add plans in the settings panel.', 'wp-start-builder' ) . '</div>';
 		}
 
 		$cards = '';
@@ -70,25 +70,25 @@ class Widget_Pricing_Table extends Abstract_Widget {
 			$lines = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $features_raw ) ) );
 			$list  = '';
 			foreach ( $lines as $line ) {
-				$list .= sprintf( '<li class="ob-pricing__feature">%s</li>', esc_html( $line ) );
+				$list .= sprintf( '<li class="wpsb-pricing__feature">%s</li>', esc_html( $line ) );
 			}
 
 			$cards .= sprintf(
-				'<div class="ob-pricing__card%1$s">%2$s<div class="ob-pricing__head"><div class="ob-pricing__name">%3$s</div><div class="ob-pricing__price">%4$s<span class="ob-pricing__period">%5$s</span></div></div><ul class="ob-pricing__features">%6$s</ul><a class="ob-button ob-pricing__btn %7$s" href="%8$s">%9$s</a></div>',
+				'<div class="wpsb-pricing__card%1$s">%2$s<div class="wpsb-pricing__head"><div class="wpsb-pricing__name">%3$s</div><div class="wpsb-pricing__price">%4$s<span class="wpsb-pricing__period">%5$s</span></div></div><ul class="wpsb-pricing__features">%6$s</ul><a class="wpsb-button wpsb-pricing__btn %7$s" href="%8$s">%9$s</a></div>',
 				$featured ? ' is-featured' : '',
-				$featured ? '<div class="ob-pricing__badge">' . esc_html__( 'Most popular', 'open-builder' ) . '</div>' : '',
+				$featured ? '<div class="wpsb-pricing__badge">' . esc_html__( 'Most popular', 'wp-start-builder' ) . '</div>' : '',
 				$name,
 				$price,
 				$period,
 				$list,
-				$featured ? 'ob-button--primary' : 'ob-button--outline',
+				$featured ? 'wpsb-button--primary' : 'wpsb-button--outline',
 				esc_url( $url ),
 				$label
 			);
 		}
 
 		return sprintf(
-			'<div class="ob-pricing" style="--ob-pricing-cols:%d">%s</div>',
+			'<div class="wpsb-pricing" style="--wpsb-pricing-cols:%d">%s</div>',
 			$columns,
 			$cards
 		);

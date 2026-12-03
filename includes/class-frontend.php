@@ -1,10 +1,10 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Front-end output. When a post is built with Open Builder we replace its
+ * Front-end output. When a post is built with WP-Start Builder we replace its
  * content with the rendered tree and print the compiled (cached) CSS in the
  * head. Form JS is enqueued only when needed.
  */
@@ -58,17 +58,17 @@ class Frontend {
 	public function page_body_classes( array $classes ): array {
 		// Mark builder-enabled singular pages so full-bleed/overflow CSS applies.
 		if ( is_singular() && Post_Types::is_enabled( get_queried_object_id() ) ) {
-			$classes[] = 'openb-built';
+			$classes[] = 'wpstart-built';
 		}
 		$page = $this->current_page_settings();
 		if ( empty( $page ) ) {
 			return $classes;
 		}
 		if ( ! empty( $page['layout'] ) && 'default' !== $page['layout'] ) {
-			$classes[] = 'openb-layout-' . sanitize_html_class( $page['layout'] );
+			$classes[] = 'wpstart-layout-' . sanitize_html_class( $page['layout'] );
 		}
 		if ( ! empty( $page['hide_title'] ) ) {
-			$classes[] = 'openb-hide-title';
+			$classes[] = 'wpstart-hide-title';
 		}
 		if ( ! empty( $page['body_classes'] ) ) {
 			foreach ( preg_split( '/\s+/', $page['body_classes'] ) as $c ) {
@@ -90,11 +90,11 @@ class Frontend {
 			$css .= sprintf( 'body.postid-%d{background:%s;}', (int) $post_id, $page['background'] );
 		}
 		if ( ! empty( $page['content_width'] ) ) {
-			$css .= sprintf( '.postid-%d .ob-root{--ob-container:%s;}', (int) $post_id, $page['content_width'] );
+			$css .= sprintf( '.postid-%d .wpsb-root{--wpsb-container:%s;}', (int) $post_id, $page['content_width'] );
 		}
 		if ( ! empty( $page['hide_title'] ) ) {
 			// Best-effort across common themes; CSS-only so it never errors.
-			$css .= '.openb-hide-title .entry-title,.openb-hide-title .page-title,.openb-hide-title .wp-block-post-title{display:none!important;}';
+			$css .= '.wpstart-hide-title .entry-title,.wpstart-hide-title .page-title,.wpstart-hide-title .wp-block-post-title{display:none!important;}';
 		}
 		// Page custom CSS (already sanitized at save time).
 		if ( ! empty( $page['custom_css'] ) ) {
@@ -102,7 +102,7 @@ class Frontend {
 		}
 
 		if ( '' !== $css ) {
-			printf( "<style id=\"openb-page-%d\">%s</style>\n", (int) $post_id, $css );
+			printf( "<style id=\"wpstart-page-%d\">%s</style>\n", (int) $post_id, $css );
 		}
 	}
 
@@ -112,7 +112,7 @@ class Frontend {
 		if ( empty( $page['custom_js'] ) || empty( $page['js_allowed'] ) ) {
 			return;
 		}
-		printf( "<script id=\"openb-page-js-%d\">%s</script>\n", (int) get_queried_object_id(), $page['custom_js'] );
+		printf( "<script id=\"wpstart-page-js-%d\">%s</script>\n", (int) get_queried_object_id(), $page['custom_js'] );
 	}
 
 	/** Print the site-wide custom CSS (sanitized at save time) in the head. */
@@ -122,7 +122,7 @@ class Frontend {
 		}
 		$css = Plugin::instance()->global_styles->get_custom_css();
 		if ( '' !== trim( $css ) ) {
-			printf( "<style id=\"openb-global-custom-css\">%s</style>\n", $css );
+			printf( "<style id=\"wpstart-global-custom-css\">%s</style>\n", $css );
 		}
 	}
 
@@ -189,8 +189,8 @@ class Frontend {
 	}
 
 	public function enqueue(): void {
-		wp_register_style( 'openb-frontend', OPENB_URL . 'assets/css/frontend.css', [], OPENB_VERSION );
-		wp_register_script( 'openb-frontend', OPENB_URL . 'assets/js/frontend.js', [], OPENB_VERSION, true );
+		wp_register_style( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/css/frontend.css', [], WPSTART_BUILDER_VERSION );
+		wp_register_script( 'wpstart-frontend', WPSTART_BUILDER_URL . 'assets/js/frontend.js', [], WPSTART_BUILDER_VERSION, true );
 
 		$post_id          = is_singular() ? get_queried_object_id() : 0;
 		$singular_enabled = $post_id && Post_Types::is_enabled( $post_id );
@@ -200,9 +200,9 @@ class Frontend {
 			return;
 		}
 
-		wp_enqueue_style( 'openb-frontend' );
-		wp_enqueue_script( 'openb-frontend' );
-		wp_localize_script( 'openb-frontend', 'OPENB_FRONT', [
+		wp_enqueue_style( 'wpstart-frontend' );
+		wp_enqueue_script( 'wpstart-frontend' );
+		wp_localize_script( 'wpstart-frontend', 'WPSTART_BUILDER_FRONT', [
 			'restUrl' => esc_url_raw( rest_url( Rest::NS ) ),
 			'postId'  => $post_id,
 		] );
@@ -214,7 +214,7 @@ class Frontend {
 
 		$global_url = $store->global_url();
 		if ( '' !== $global_url ) {
-			wp_enqueue_style( 'openb-global', $global_url, [ 'openb-frontend' ], null );
+			wp_enqueue_style( 'wpstart-global', $global_url, [ 'wpstart-frontend' ], null );
 		} else {
 			$this->inline_global = true;
 		}
@@ -222,7 +222,7 @@ class Frontend {
 		if ( $singular_enabled ) {
 			$page_url = $store->page_url( $post_id );
 			if ( '' !== $page_url ) {
-				wp_enqueue_style( 'openb-page-' . $post_id, $page_url, [ 'openb-frontend' ], null );
+				wp_enqueue_style( 'wpstart-page-' . $post_id, $page_url, [ 'wpstart-frontend' ], null );
 			} else {
 				$this->inline_page = $post_id;
 			}
@@ -262,7 +262,7 @@ class Frontend {
 				$css = $this->renderer->compile_css( Post_Types::get_tree( $post_id ), Plugin::instance()->global_styles );
 			}
 			if ( '' !== $css ) {
-				printf( "<style id=\"openb-styles-%d\">%s</style>\n", $post_id, $css );
+				printf( "<style id=\"wpstart-styles-%d\">%s</style>\n", $post_id, $css );
 			}
 			return; // Full inline already includes the global vars.
 		}
@@ -271,7 +271,7 @@ class Frontend {
 		if ( $this->inline_global ) {
 			$css = Plugin::instance()->css_store->global_css();
 			if ( '' !== $css ) {
-				printf( "<style id=\"openb-global-inline\">%s</style>\n", $css );
+				printf( "<style id=\"wpstart-global-inline\">%s</style>\n", $css );
 			}
 		}
 	}

@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Button extends Abstract_Widget {
 
 	public function type(): string { return 'button'; }
-	public function title(): string { return __( 'Button', 'open-builder' ); }
+	public function title(): string { return __( 'Button', 'wp-start-builder' ); }
 	public function category(): string { return 'Basic'; }
 	public function icon(): string { return 'button'; }
 
@@ -14,25 +14,25 @@ class Widget_Button extends Abstract_Widget {
 		return [
 			'text' => [
 				'type'    => 'text',
-				'label'   => __( 'Label', 'open-builder' ),
+				'label'   => __( 'Label', 'wp-start-builder' ),
 				'default' => 'Click Here',
 				'group'   => 'content',
 			],
 			'url' => [
 				'type'    => 'url',
-				'label'   => __( 'Link', 'open-builder' ),
+				'label'   => __( 'Link', 'wp-start-builder' ),
 				'default' => '#',
 				'group'   => 'content',
 			],
 			'target' => [
 				'type'    => 'toggle',
-				'label'   => __( 'Open in new tab', 'open-builder' ),
+				'label'   => __( 'Open in new tab', 'wp-start-builder' ),
 				'default' => false,
 				'group'   => 'content',
 			],
 			'style' => [
 				'type'    => 'select',
-				'label'   => __( 'Style', 'open-builder' ),
+				'label'   => __( 'Style', 'wp-start-builder' ),
 				'choices' => [ 'primary' => 'Primary', 'secondary' => 'Secondary', 'outline' => 'Outline' ],
 				'default' => 'primary',
 				'group'   => 'content',
@@ -50,7 +50,7 @@ class Widget_Button extends Abstract_Widget {
 		$rel = '_blank' === $target ? ' target="_blank" rel="noopener noreferrer"' : '';
 
 		return sprintf(
-			'<a class="ob-button ob-button--%1$s" href="%2$s"%3$s>%4$s</a>',
+			'<a class="wpsb-button wpsb-button--%1$s" href="%2$s"%3$s>%4$s</a>',
 			esc_attr( $variant ),
 			esc_url( $url ),
 			$rel,

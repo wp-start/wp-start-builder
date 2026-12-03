@@ -1,12 +1,12 @@
 <?php
-namespace OpenBuilder;
+namespace WPStart\Builder;
 
 defined( 'ABSPATH' ) || exit;
 
 class Widget_Tabs extends Abstract_Widget {
 
 	public function type(): string { return 'tabs'; }
-	public function title(): string { return __( 'Tabs', 'open-builder' ); }
+	public function title(): string { return __( 'Tabs', 'wp-start-builder' ); }
 	public function category(): string { return 'Interactive'; }
 	public function icon(): string { return 'tabs'; }
 
@@ -14,7 +14,7 @@ class Widget_Tabs extends Abstract_Widget {
 		return [
 			'items' => [
 				'type'   => 'repeater',
-				'label'  => __( 'Tabs', 'open-builder' ),
+				'label'  => __( 'Tabs', 'wp-start-builder' ),
 				'fields' => [
 					'title'   => [ 'type' => 'text', 'label' => 'Tab Label', 'default' => 'Tab' ],
 					'content' => [ 'type' => 'richtext', 'label' => 'Content', 'default' => '<p>Tab content.</p>' ],
@@ -47,7 +47,7 @@ class Widget_Tabs extends Abstract_Widget {
 			$pid    = esc_attr( $base . '-tp' . $i );
 
 			$tabs .= sprintf(
-				'<button type="button" class="ob-tabs__tab%1$s" role="tab" id="%2$s" aria-controls="%3$s" aria-selected="%4$s" tabindex="%5$s">%6$s</button>',
+				'<button type="button" class="wpsb-tabs__tab%1$s" role="tab" id="%2$s" aria-controls="%3$s" aria-selected="%4$s" tabindex="%5$s">%6$s</button>',
 				$active ? ' is-active' : '',
 				$tid,
 				$pid,
@@ -56,7 +56,7 @@ class Widget_Tabs extends Abstract_Widget {
 				$title
 			);
 			$panels .= sprintf(
-				'<div class="ob-tabs__panel%1$s" role="tabpanel" id="%2$s" aria-labelledby="%3$s"%4$s>%5$s</div>',
+				'<div class="wpsb-tabs__panel%1$s" role="tabpanel" id="%2$s" aria-labelledby="%3$s"%4$s>%5$s</div>',
 				$active ? ' is-active' : '',
 				$pid,
 				$tid,
@@ -66,7 +66,7 @@ class Widget_Tabs extends Abstract_Widget {
 		}
 
 		return sprintf(
-			'<div class="ob-tabs" data-ob-tabs><div class="ob-tabs__nav" role="tablist">%s</div><div class="ob-tabs__panels">%s</div></div>',
+			'<div class="wpsb-tabs" data-wpsb-tabs><div class="wpsb-tabs__nav" role="tablist">%s</div><div class="wpsb-tabs__panels">%s</div></div>',
 			$tabs,
 			$panels
 		);
