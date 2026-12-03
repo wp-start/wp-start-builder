@@ -28,7 +28,7 @@ This is the single place for current state. History and reasoning: [docs/DEVLOG.
 | Playwright e2e (Chromium, wp-env, WP 7.1.5) | yes | **7 passed** |
 | WordPress Plugin Check 2.2.0 (action v1.1.9) | yes (errors) | **0 errors** (warnings remain) |
 | PHPCS, WPCS + PHPCompatibilityWP | **no (report only)** | 1985 errors / 383 warnings, mostly formatting inherited from upstream (short arrays, spacing); 8 errors in security sniffs |
-| Installable ZIP + sha256 | yes | 80 files, 571,076 bytes uncompressed. sha256 `46b7a250…cb867e` (for that commit) |
+| Installable ZIP, **reproducible** (built twice, hashes compared) | yes | Run 47215480947: both builds sha256 `9ecefb22…f40be1` |
 
 Versions were verified on 2026-12-03 against api.wordpress.org: WordPress 7.1.5 (security branches 7.0.9 and 6.8.13), WooCommerce 11.3.1 (requires WP 7.0, PHP 7.4), Plugin Check 2.2.0.
 The plugin supports WordPress 6.8 or later and PHP 8.0 or later.
@@ -54,7 +54,6 @@ The plugin supports WordPress 6.8 or later and PHP 8.0 or later.
 - Forms inside global blocks, templates or popups cannot be submitted ([#4](https://github.com/wp-start/wp-start-builder/issues/4); pre-existing upstream limitation).
 - Webhook DNS: IPv4-only resolution, plus a TOCTOU window ([#5](https://github.com/wp-start/wp-start-builder/issues/5)).
 - Dev-only npm advisories in the wp-env toolchain; not shipped ([#6](https://github.com/wp-start/wp-start-builder/issues/6)).
-- Reproducible ZIP: CI now builds twice and compares hashes. That check had not run yet when this was written.
 - HawkScan (DAST) not run: there is no API key, and no publicly reachable test instance.
 - No Lighthouse, axe or Elementor benchmarks yet (M3/M5).
 
